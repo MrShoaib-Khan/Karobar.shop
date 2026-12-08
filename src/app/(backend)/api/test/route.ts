@@ -1,6 +1,9 @@
+
 import { NextResponse } from "next/server";
 
-
-export async function GET(res: NextResponse) {
-  return NextResponse.json({ message: "Hello from the backend API route!" });
+export async function GET() {
+  return NextResponse.json({
+    success: true,
+    message: "Test API is working!",
+  });
 }

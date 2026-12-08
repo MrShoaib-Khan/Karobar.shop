@@ -1,4 +1,4 @@
-
+"use client"
 import Link from "next/link";
 import {
   FaFacebookF,
@@ -11,6 +11,7 @@ import {
   FaArrowUp,
 } from "react-icons/fa6";
 import { FaMapMarkerAlt } from "react-icons/fa";
+import { useEffect, useState } from "react";
 
 const footerLinks = {
   Product: [
@@ -38,6 +39,12 @@ const socialLinks = [
 ];
 
 export default function Footer() {
+  const [year, setYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    const currentYear = new Date().getFullYear();
+    setYear(currentYear);
+  }, []);
   return (
     <footer className="border-t border-slate-200 bg-white px-5 pb-8 pt-16 sm:px-8 lg:px-16">
       <div className="mx-auto max-w-7xl">
@@ -121,7 +128,7 @@ export default function Footer() {
         {/* Copyright */}
         <div className="flex flex-col items-center justify-between gap-4 pt-7 sm:flex-row">
           <p className="text-center text-sm text-slate-500">
-            © {new Date().getFullYear()} Karobar.shop. All rights reserved.
+            © {year ?? "2027"} Karobar.shop. All rights reserved.
           </p>
 
           <Link

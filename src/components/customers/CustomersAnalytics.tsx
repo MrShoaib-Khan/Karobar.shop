@@ -1,6 +1,9 @@
 
+"use client";
+
 import { TrendingUp, Users, Crown } from "lucide-react";
 import type { Customer } from "@/types/customer";
+import { useEffect, useState } from "react";
 
 interface CustomersAnalyticsProps {
   customers: Customer[];
@@ -9,6 +12,12 @@ interface CustomersAnalyticsProps {
 export default function CustomersAnalytics({
   customers,
 }: CustomersAnalyticsProps) {
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setCurrentDate(new Date());
+  }, []);
+
   const segments = [
     {
       name: "VIP Customers",
@@ -35,11 +44,21 @@ export default function CustomersAnalytics({
   const total = customers.length || 1;
 
   const monthlyData = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date();
-    date.setMonth(date.getMonth() - (5 - index));
+    if (!currentDate) {
+      return { label: "", count: 0 };
+    }
+
+    const date = new Date(
+      currentDate.getFullYear(),
+      currentDate.getMonth() - (5 - index),
+      1
+    );
 
     return {
-      label: date.toLocaleDateString("en", { month: "short" }),
+      label: date.toLocaleDateString("en", {
+        month: "short",
+      }),
+
       count: customers.filter((customer) => {
         const created = new Date(customer.createdAt);
 
@@ -58,7 +77,7 @@ export default function CustomersAnalytics({
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-      {/* Customer growth */}
+      {/* Customer Growth */}
       <div className="rounded-2xl border border-gray-200 bg-white p-5 xl:col-span-2">
         <div className="flex items-center justify-between">
           <div>
@@ -76,9 +95,9 @@ export default function CustomersAnalytics({
         </div>
 
         <div className="mt-8 flex h-44 items-end justify-around gap-3 border-b border-gray-100">
-          {monthlyData.map((item) => (
+          {monthlyData.map((item, index) => (
             <div
-              key={item.label}
+              key={`${item.label}-${index}`}
               className="flex h-full flex-1 flex-col items-center justify-end gap-2"
             >
               <span className="text-xs font-semibold text-gray-600">
@@ -103,7 +122,7 @@ export default function CustomersAnalytics({
         </div>
       </div>
 
-      {/* Segments */}
+      {/* Customer Segments */}
       <div className="rounded-2xl border border-gray-200 bg-white p-5">
         <div className="flex items-center justify-between">
           <div>

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ShoppingBag,
@@ -23,6 +23,12 @@ export default function ConnectSocialPage() {
   const [whatsappConnected, setWhatsappConnected] = useState(false);
   const [instagramConnected, setInstagramConnected] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [year, setYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    const currentYear = new Date().getFullYear();
+    setYear(currentYear);
+  }, []);
 
   const handleInstagramConnect = () => {
     window.location.href =
@@ -292,7 +298,7 @@ export default function ConnectSocialPage() {
 
         {/* Footer */}
         <footer className="border-t border-slate-100 py-6 text-center text-sm text-slate-400">
-          © {new Date().getFullYear()} Karobar.shop. All rights reserved.
+          © {year ?? "2027"} Karobar.shop. All rights reserved.
         </footer>
 
       </div>

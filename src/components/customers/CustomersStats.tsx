@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 
 import type { Customer } from "@/types/customer";
+import { useEffect, useState } from "react";
 
 interface CustomersStatsProps {
   customers: Customer[];
@@ -17,16 +18,23 @@ export default function CustomersStats({
 }: CustomersStatsProps) {
   const total = customers.length;
 
-  const newCustomers = customers.filter((customer) => {
-    const created = new Date(customer.createdAt);
-    const now = new Date();
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
-    const difference =
-      (now.getTime() - created.getTime()) /
-      (1000 * 60 * 60 * 24);
+useEffect(() => {
+  setCurrentDate(new Date());
+}, []);
 
-    return difference <= 30 && difference >= 0;
-  }).length;
+const newCustomers = customers.filter((customer) => {
+  if (!currentDate) return false;
+
+  const created = new Date(customer.createdAt);
+
+  const difference =
+    (currentDate.getTime() - created.getTime()) /
+    (1000 * 60 * 60 * 24);
+
+  return difference <= 30 && difference >= 0;
+});
 
   const repeatCustomers = customers.filter(
     (customer) => customer.totalOrders > 1
