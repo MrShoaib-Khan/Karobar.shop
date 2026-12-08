@@ -60,7 +60,7 @@ export default function LoginPanel() {
 
       // Redirect after successful login
       router.push("/dashboard");
-      router.refresh();
+      
 
     } catch (error) {
       console.error("Login error:", error);

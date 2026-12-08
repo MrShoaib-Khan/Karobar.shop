@@ -10,11 +10,9 @@ import {
   ShoppingCart,
   Users,
   MessageCircle,
-  Instagram,
   Bot,
   Truck,
   Wallet,
-  Send,
   ChartNoAxesCombined,
   Settings,
   ChevronDown,
@@ -22,13 +20,8 @@ import {
   Crown,
   Store,
   Search,
-  Bell,
-  Headset,
   ShieldCheck,
-  CreditCard,
   Megaphone,
-  BarChart3,
-  FileText,
   UserRound,
   LogOut,
   Sparkles,
@@ -178,15 +171,17 @@ export default function Sidebar() {
     );
   };
 
-  const isActive = (href: string) => {
-    return href === "/"
-      ? pathname === "/"
-      : pathname === href || pathname.startsWith(`${href}/`);
-  };
+ const isActive = (href: string) => {
+  if (href === "/dashboard") {
+    return pathname === "/dashboard";
+  }
+
+  return pathname === href || pathname.startsWith(`${href}/`);
+};
 
   const isGroupActive = (item: (typeof navigation)[number]["items"][number]) =>
-    isActive(item.href) ||
-    !!item.children?.some((child) => isActive(child.href));
+    isActive(item.href) || "children" in item &&
+    !!item.children?.some((child: any) => isActive(child.href));
 
   return (
     <aside className="fixed inset-y-0 left-0 z-50 flex h-screen w-[260px] flex-col overflow-hidden border-r border-emerald-800/60 bg-gradient-to-b from-[#003d35] via-[#00372f] to-[#002c27] text-white shadow-2xl shadow-emerald-950/20">
@@ -232,7 +227,7 @@ export default function Sidebar() {
                 const Icon = item.icon;
                 const active = isGroupActive(item);
                 const open = expanded.includes(item.label);
-                const hasChildren = !!item.children?.length;
+                const hasChildren = "children" in item && !!item.children?.length;
 
                 return (
                   <div key={item.label}>
@@ -285,7 +280,7 @@ export default function Sidebar() {
 
                         <span className="flex-1">{item.label}</span>
 
-                        {item.badge && (
+                        { "badge" in item && item.badge && (
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                               item.badge === "New"
@@ -310,7 +305,7 @@ export default function Sidebar() {
                       >
                         <div className="overflow-hidden">
                           <div className="ml-[22px] mt-1 space-y-1 border-l border-emerald-500/20 pl-4">
-                            {item.children!.map((child) => (
+                            {item.children!.map((child: any) => (
                               <Link
                                 key={child.href}
                                 href={child.href}

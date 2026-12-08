@@ -1,4 +1,9 @@
+
+import dns from "node:dns";
 import mongoose from "mongoose";
+
+// Use Google DNS for MongoDB Atlas SRV lookup
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 const MONGODB_URI = process.env.MONGODB_URI;
 

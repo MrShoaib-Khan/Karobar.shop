@@ -97,6 +97,7 @@ export default function SignupPanel() {
       });
 
       router.push("/auth/connect-social");
+      router.refresh();
     } catch (err) {
       setError(
         err instanceof Error
