@@ -56,7 +56,9 @@ export interface IUser extends Timestamps {
   /** Set when the seller was created through an admin invite. */
   inviteId?: Types.ObjectId | null;
   lastLoginAt?: Date | null;
+  /** Set when the seller asks to delete their account; an admin processes it (Phase 4). */
   deletionRequestedAt?: Date | null;
+  deletionReason?: string | null;
 }
 
 export type UserDoc = HydratedDocument<IUser>;
@@ -103,6 +105,7 @@ const userSchema = new Schema<IUser>(
     inviteId: { type: Schema.Types.ObjectId, ref: "Invite", default: null },
     lastLoginAt: { type: Date, default: null },
     deletionRequestedAt: { type: Date, default: null },
+    deletionReason: { type: String, trim: true, maxlength: 500, default: null },
   },
   { timestamps: true, versionKey: false }
 );
@@ -110,6 +113,7 @@ const userSchema = new Schema<IUser>(
 userSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: "string" } } });
 userSchema.index({ phoneNumber: 1 }, { unique: true });
 userSchema.index({ role: 1, createdAt: -1 });
+userSchema.index({ deletionRequestedAt: 1 }, { partialFilterExpression: { deletionRequestedAt: { $type: "date" } } });
 
 /** Fields safe to send to the client. */
 export function serializeUser(user: Pick<IUser, "_id" | "fullName" | "email" | "phoneNumber" | "businessName" | "role" | "isVerified" | "phoneVerified" | "businessProfile" | "onboarding" | "settings" | "createdAt">) {

@@ -7,6 +7,7 @@ export const ADMIN_ACTIONS = [
   "impersonation.stop",
   "invite.create",
   "invite.revoke",
+  "invite.accept",
   "plan.update",
   "charge.create",
   "charge.update",

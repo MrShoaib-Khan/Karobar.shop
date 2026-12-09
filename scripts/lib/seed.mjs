@@ -30,7 +30,7 @@ export async function seedDemoAccounts(uri) {
         fullName: "Ayesha Khan",
         businessName: "Ayesha's Boutique",
         role: "seller",
-        businessProfile: { category: "fashion", city: "Lahore", province: "Punjab", address: "Shop 12, Liberty Market", description: "Lawn suits and accessories", timezone: "Asia/Karachi" },
+        businessProfile: { category: "clothing", city: "Lahore", province: "Punjab", address: "Shop 12, Liberty Market", description: "Lawn suits and accessories", timezone: "Asia/Karachi" },
       },
     },
     { upsert: true }

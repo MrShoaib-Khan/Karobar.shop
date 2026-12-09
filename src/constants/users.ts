@@ -5,26 +5,39 @@ export type UserRole = (typeof USER_ROLES)[number];
 export const ACTOR_TYPES = ["seller", "customer", "agent", "system", "admin"] as const;
 export type ActorType = (typeof ACTOR_TYPES)[number];
 
-export const ONBOARDING_STEPS = ["business", "category", "product", "channel", "done"] as const;
+/** Wizard order: business name + category → city/address/logo → first product → connect a channel. */
+export const ONBOARDING_STEPS = ["business", "location", "product", "channel", "done"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
+/** Common Pakistani small-business categories (onboarding + business profile). */
 export const BUSINESS_CATEGORIES = [
-  "fashion",
+  "clothing",
+  "shoes",
   "beauty",
-  "electronics",
-  "home",
-  "food",
+  "jewellery",
+  "home_decor",
+  "electronics_accessories",
+  "food_bakery",
+  "kids_toys",
   "health",
-  "kids",
-  "jewelry",
-  "handicrafts",
-  "books",
-  "sports",
   "other",
 ] as const;
 export type BusinessCategory = (typeof BUSINESS_CATEGORIES)[number];
 
-export const OTP_PURPOSES = ["login", "register", "verify_phone"] as const;
+export const BUSINESS_CATEGORY_LABELS: Record<BusinessCategory, string> = {
+  clothing: "Clothing",
+  shoes: "Shoes",
+  beauty: "Beauty & cosmetics",
+  jewellery: "Jewellery",
+  home_decor: "Home decor",
+  electronics_accessories: "Electronics accessories",
+  food_bakery: "Food & bakery",
+  kids_toys: "Kids & toys",
+  health: "Health",
+  other: "Other",
+};
+
+export const OTP_PURPOSES = ["login", "signup", "verify_phone"] as const;
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
 
 export const INVITE_STATUSES = ["pending", "accepted", "revoked", "expired"] as const;

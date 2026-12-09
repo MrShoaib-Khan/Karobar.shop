@@ -6,7 +6,14 @@ import { POST as register } from "@/app/(backend)/api/auth/register/route";
 import { GET as me } from "@/app/(backend)/api/me/route";
 import { verifySession } from "@/lib/auth";
 import User from "@/models/User";
+import { POST as requestOtp } from "@/app/(backend)/api/auth/otp/request/route";
 import { callRoute, createTestSeller, makeRequest } from "@/test/helpers";
+
+async function signupCode(phone: string, ip = "10.0.0.1") {
+  const res = await callRoute(requestOtp, makeRequest("/api/auth/otp/request", { body: { phone, purpose: "signup" }, headers: { "x-forwarded-for": ip } }));
+  expect(res.status).toBe(200);
+  return res.body.data.devCode as string;
+}
 
 const newSeller = {
   fullName: "Ayesha Khan",
@@ -17,11 +24,13 @@ const newSeller = {
 };
 
 describe("auth routes", () => {
-  it("registers a seller, normalizes phone/email and sets the session cookie", async () => {
-    const { status, body, sessionCookie } = await callRoute(register, makeRequest("/api/auth/register", { body: newSeller }));
+  it("registers a seller (with a sign-up code), normalizes phone/email and sets the session cookie", async () => {
+    const code = await signupCode(newSeller.phoneNumber);
+    const { status, body, sessionCookie } = await callRoute(register, makeRequest("/api/auth/register", { body: { ...newSeller, code } }));
     expect(status).toBe(201);
     expect(body.success).toBe(true);
-    expect(body.data.user).toMatchObject({ email: "ayesha@example.com", phoneNumber: "+923001234567", role: "seller" });
+    expect(body.data.user).toMatchObject({ email: "ayesha@example.com", phoneNumber: "+923001234567", role: "seller", phoneVerified: true });
+    expect(body.data.redirectTo).toBe("/dashboard/onboarding");
     expect(body.data.user.password).toBeUndefined();
     expect(sessionCookie).toMatch(/^auth_token=.+/);
 
@@ -33,14 +42,15 @@ describe("auth routes", () => {
   });
 
   it("rejects duplicates with 409 and bad input with 400", async () => {
-    const dup = await callRoute(register, makeRequest("/api/auth/register", { body: { ...newSeller, email: "other@example.com", phoneNumber: "+923001234567" } }));
+    const dup = await callRoute(register, makeRequest("/api/auth/register", { body: { ...newSeller, email: "other@example.com", phoneNumber: "+923001234567", code: "123456" } }));
     expect(dup.status).toBe(409);
     expect(dup.body.code).toBe("PHONE_ALREADY_EXISTS");
 
-    const bad = await callRoute(register, makeRequest("/api/auth/register", { body: { ...newSeller, phoneNumber: "123", password: "weak" } }));
+    const bad = await callRoute(register, makeRequest("/api/auth/register", { body: { ...newSeller, phoneNumber: "123", password: "weak", code: "12" } }));
     expect(bad.status).toBe(400);
-    expect(bad.body.errors.phoneNumber).toBeDefined();
+    expect(bad.body.errors.phone).toBeDefined();
     expect(bad.body.errors.password).toBeDefined();
+    expect(bad.body.errors.code).toBeDefined();
   });
 
   it("logs in by email (case-insensitive)", async () => {

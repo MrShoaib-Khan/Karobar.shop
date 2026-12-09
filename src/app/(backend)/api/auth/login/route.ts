@@ -10,6 +10,6 @@ export const POST = withApi(async (req) => {
   const limit = await rateLimit(`login:${clientIp(req)}`, 20, 15 * 60);
   if (!limit.allowed) throw tooManyRequests("Too many login attempts. Please wait a few minutes.", (limit.resetAt.getTime() - Date.now()) / 1000);
 
-  const { token, user } = await loginUser(input);
-  return setSessionCookie(ok({ user }, { status: 200, message: "Login successful" }), token);
+  const { token, user, redirectTo } = await loginUser(input);
+  return setSessionCookie(ok({ user, redirectTo }, { status: 200, message: "Login successful" }), token);
 });
