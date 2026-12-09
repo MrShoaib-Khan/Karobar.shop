@@ -41,7 +41,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader title="Settings" description="Your business profile, opening hours and account." />
-      <Tabs<Tab> ariaLabel="Settings sections" items={TABS.map((t) => ({ value: t.value, label: t.label }))} value={tab} onChange={setTab} className="mb-4" />
+      <Tabs<Tab> ariaLabel="Settings sections" items={TABS.map((t) => ({ value: t.value, label: t.label }))} value={tab} onChange={setTab} bleed={false} className="mb-4" />
       {isLoading ? (
         <Card className="p-5">
           <SkeletonText lines={6} />

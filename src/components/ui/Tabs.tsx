@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -11,21 +11,44 @@ export interface TabItem<V extends string = string> {
   count?: number;
 }
 
-/** Horizontal tabs (scroll sideways on phones). Controlled: pass `value` + `onChange`. */
+/**
+ * Horizontal tabs (scroll sideways on phones). Controlled: pass `value` + `onChange`.
+ * The selected tab is scrolled into view, e.g. "Returned" opened from a link on a phone.
+ */
 export function Tabs<V extends string>({
   items,
   value,
   onChange,
   className,
   ariaLabel = "Tabs",
+  bleed = true,
 }: {
   items: TabItem<V>[];
   value: V;
   onChange: (value: V) => void;
   className?: string;
   ariaLabel?: string;
+  /** Stretch to the edges of a card body on phones (-mx-4). Turn off when the tabs sit on the page itself. */
+  bleed?: boolean;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const firstScroll = useRef(true);
+  const selectedIndex = items.findIndex((item) => item.value === value);
+
+  // Keep the selected tab visible inside the strip (horizontal only — never scrolls the page).
+  useEffect(() => {
+    const strip = scroller.current;
+    const tab = refs.current[selectedIndex];
+    if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
+    const left = tab.offsetLeft; // the strip is the offsetParent (relative)
+    const visible = left >= strip.scrollLeft && left + tab.offsetWidth <= strip.scrollLeft + strip.clientWidth;
+    if (!visible) {
+      const target = left - (strip.clientWidth - tab.offsetWidth) / 2;
+      strip.scrollTo({ left: Math.max(0, target), behavior: firstScroll.current ? "auto" : "smooth" });
+    }
+    firstScroll.current = false;
+  }, [selectedIndex]);
 
   const onKeyDown = (e: KeyboardEvent, index: number) => {
     let next = -1;
@@ -41,7 +64,7 @@ export function Tabs<V extends string>({
   };
 
   return (
-    <div className={cn("-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0", className)}>
+    <div ref={scroller} className={cn("relative overflow-x-auto [scrollbar-width:none]", bleed && "-mx-4 px-4 sm:mx-0 sm:px-0", className)}>
       <div role="tablist" aria-label={ariaLabel} className="inline-flex min-w-full gap-1 border-b border-slate-200">
         {items.map((item, i) => {
           const selected = item.value === value;
