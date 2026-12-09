@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X, UserPlus } from "lucide-react";
 
 import type {
@@ -34,7 +34,11 @@ export default function CustomerModal({
 }: CustomerModalProps) {
   const [form, setForm] = useState<CustomerFormData>(initialForm);
 
-  useEffect(() => {
+  // Reset the form whenever the modal opens or the edited customer changes
+  // (state adjusted during render instead of in an effect).
+  const [syncedWith, setSyncedWith] = useState<{ open: boolean; customer: Customer | null }>({ open: false, customer: null });
+  if (syncedWith.open !== open || syncedWith.customer !== customer) {
+    setSyncedWith({ open, customer });
     if (open) {
       setForm(
         customer
@@ -50,7 +54,7 @@ export default function CustomerModal({
           : initialForm
       );
     }
-  }, [open, customer]);
+  }
 
   if (!open) return null;
 

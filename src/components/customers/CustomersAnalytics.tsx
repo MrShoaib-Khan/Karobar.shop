@@ -1,9 +1,9 @@
 
 "use client";
 
+import { useNow } from "@/hooks/useNow";
 import { TrendingUp, Users, Crown } from "lucide-react";
 import type { Customer } from "@/types/customer";
-import { useEffect, useState } from "react";
 
 interface CustomersAnalyticsProps {
   customers: Customer[];
@@ -12,11 +12,7 @@ interface CustomersAnalyticsProps {
 export default function CustomersAnalytics({
   customers,
 }: CustomersAnalyticsProps) {
-  const [currentDate, setCurrentDate] = useState<Date | null>(null);
-
-  useEffect(() => {
-    setCurrentDate(new Date());
-  }, []);
+  const currentDate = useNow();
 
   const segments = [
     {

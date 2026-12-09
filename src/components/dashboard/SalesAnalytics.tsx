@@ -83,7 +83,13 @@ const periods: Period[] = ["7D", "30D", "90D", "1Y"];
 const formatCurrency = (value: number) =>
   `Rs. ${value.toLocaleString("en-PK")}`;
 
-function CustomTooltip({ active, payload, label }: any) {
+interface SalesTooltipProps {
+  active?: boolean;
+  label?: string | number;
+  payload?: { value?: number; payload: { orders: number } }[];
+}
+
+function CustomTooltip({ active, payload, label }: SalesTooltipProps) {
   if (!active || !payload?.length) return null;
 
   return (
@@ -93,7 +99,7 @@ function CustomTooltip({ active, payload, label }: any) {
       </p>
 
       <p className="text-sm font-extrabold text-emerald-700">
-        {formatCurrency(payload[0].value)}
+        {formatCurrency(payload[0].value ?? 0)}
       </p>
 
       <p className="mt-1 text-[11px] text-slate-500">

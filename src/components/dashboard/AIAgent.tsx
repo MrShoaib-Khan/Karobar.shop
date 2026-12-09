@@ -135,7 +135,7 @@ export default function AIAgent() {
         <div>
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">
-              Today's Performance
+              Today&apos;s Performance
             </h3>
             <span className="text-xs text-slate-400">Today</span>
           </div>

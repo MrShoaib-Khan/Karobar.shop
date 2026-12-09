@@ -215,7 +215,7 @@ export default function Hero() {
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100">
             ⚡
           </span>
-          Pakistan's All-in-One Business Platform
+          Pakistan&apos;s All-in-One Business Platform
         </div>
 
         <h1 className="text-4xl font-extrabold leading-[1.12] tracking-tight text-slate-950 sm:text-5xl xl:text-[55px]">

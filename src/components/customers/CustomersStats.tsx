@@ -1,4 +1,5 @@
 
+import { useNow } from "@/hooks/useNow";
 import {
   Users,
   UserPlus,
@@ -7,7 +8,6 @@ import {
 } from "lucide-react";
 
 import type { Customer } from "@/types/customer";
-import { useEffect, useState } from "react";
 
 interface CustomersStatsProps {
   customers: Customer[];
@@ -18,11 +18,7 @@ export default function CustomersStats({
 }: CustomersStatsProps) {
   const total = customers.length;
 
-  const [currentDate, setCurrentDate] = useState<Date | null>(null);
-
-useEffect(() => {
-  setCurrentDate(new Date());
-}, []);
+  const currentDate = useNow();
 
 const newCustomers = customers.filter((customer) => {
   if (!currentDate) return false;

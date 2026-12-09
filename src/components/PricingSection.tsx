@@ -162,7 +162,7 @@ export default function PricingSection() {
               <div className="my-7 border-t border-slate-100" />
 
               <p className="mb-5 text-sm font-bold text-slate-900">
-                What's included:
+                What&apos;s included:
               </p>
 
               <ul className="space-y-4">

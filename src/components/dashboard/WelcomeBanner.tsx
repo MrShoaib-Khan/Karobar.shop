@@ -53,7 +53,7 @@ export default function WelcomeBanner() {
           </h1>
 
           <p className="mt-2 max-w-[440px] text-sm leading-relaxed text-slate-700 sm:text-[15px]">
-            Your business is growing. Let's make it even bigger together!
+            Your business is growing. Let&apos;s make it even bigger together!
             Keep managing, selling and growing.
           </p>
 

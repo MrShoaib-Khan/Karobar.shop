@@ -262,7 +262,7 @@ function DashboardPreview() {
               Welcome back, Business Owner!
             </h2>
             <p className="mt-1 text-[9px] text-slate-500">
-              Here's your business overview
+              Here&apos;s your business overview
             </p>
           </div>
 
@@ -355,7 +355,7 @@ export default function DashboardSection() {
           </h2>
 
           <p className="mt-5 text-sm leading-7 text-slate-600">
-            Whether you're a home-based seller, Instagram shop or
+            Whether you&apos;re a home-based seller, Instagram shop or
             WhatsApp retailer — Karobar.shop gives you the tools
             to grow faster, work smarter and sell more.
           </p>

@@ -373,12 +373,12 @@ export default function OrdersPage() {
                 resetPage();
               }}
               startDate={startDate}
-              setStartDate={(value: any) => {
+              setStartDate={(value: string) => {
                 setStartDate(value);
                 resetPage();
               }}
               endDate={endDate}
-              setEndDate={(value: any) => {
+              setEndDate={(value: string) => {
                 setEndDate(value);
                 resetPage();
               }}

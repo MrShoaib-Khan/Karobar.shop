@@ -71,8 +71,8 @@ export default function AboutSection() {
             </h2>
 
             <p className="mt-6 text-base leading-8 text-slate-600">
-              Running a business shouldn't be complicated.
-              That's why we created Karobar.shop — an
+              Running a business shouldn&apos;t be complicated.
+              That&apos;s why we created Karobar.shop — an
               all-in-one business platform designed to help
               entrepreneurs manage their stores, connect with
               customers and grow their businesses effortlessly.

@@ -58,7 +58,7 @@ export default function FAQSection() {
             <h2 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-5xl">
               Got questions?
               <br />
-              <span className="text-green-600">We've got answers.</span>
+              <span className="text-green-600">We&apos;ve got answers.</span>
             </h2>
 
             <p className="mt-5 max-w-md leading-7 text-slate-600">

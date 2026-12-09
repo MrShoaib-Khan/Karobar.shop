@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCurrentYear } from "@/hooks/useNow";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ShoppingBag,
@@ -23,12 +24,8 @@ export default function ConnectSocialPage() {
   const [whatsappConnected, setWhatsappConnected] = useState(false);
   const [instagramConnected, setInstagramConnected] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [year, setYear] = useState<number | null>(null);
+  const year = useCurrentYear();
 
-  useEffect(() => {
-    const currentYear = new Date().getFullYear();
-    setYear(currentYear);
-  }, []);
 
   const handleInstagramConnect = () => {
     window.location.href =

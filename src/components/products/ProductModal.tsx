@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X, Upload, Package } from "lucide-react";
 import type { Product, ProductFormData } from "@/types/product";
 
@@ -29,7 +29,11 @@ export default function ProductModal({
 }: ProductModalProps) {
   const [form, setForm] = useState<ProductFormData>(initialForm);
 
-  useEffect(() => {
+  // Reset the form whenever the modal opens or the edited product changes
+  // (state adjusted during render instead of in an effect).
+  const [syncedWith, setSyncedWith] = useState<{ open: boolean; product: Product | null }>({ open: false, product: null });
+  if (syncedWith.open !== open || syncedWith.product !== product) {
+    setSyncedWith({ open, product });
     if (open) {
       setForm(
         product
@@ -44,7 +48,7 @@ export default function ProductModal({
           : initialForm
       );
     }
-  }, [open, product]);
+  }
 
   if (!open) return null;
 

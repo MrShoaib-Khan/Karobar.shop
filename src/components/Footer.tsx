@@ -1,4 +1,5 @@
 "use client"
+import { useCurrentYear } from "@/hooks/useNow";
 import Link from "next/link";
 import {
   FaFacebookF,
@@ -11,7 +12,6 @@ import {
   FaArrowUp,
 } from "react-icons/fa6";
 import { FaMapMarkerAlt } from "react-icons/fa";
-import { useEffect, useState } from "react";
 
 const footerLinks = {
   Product: [
@@ -39,12 +39,8 @@ const socialLinks = [
 ];
 
 export default function Footer() {
-  const [year, setYear] = useState<number | null>(null);
+  const year = useCurrentYear();
 
-  useEffect(() => {
-    const currentYear = new Date().getFullYear();
-    setYear(currentYear);
-  }, []);
   return (
     <footer className="border-t border-slate-200 bg-white px-5 pb-8 pt-16 sm:px-8 lg:px-16">
       <div className="mx-auto max-w-7xl">
