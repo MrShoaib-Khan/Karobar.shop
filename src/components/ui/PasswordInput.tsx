@@ -1,3 +1,5 @@
+"use client";
+
 import { AlertCircle, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { InputHTMLAttributes, useState } from "react";
 
