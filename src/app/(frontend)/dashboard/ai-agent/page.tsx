@@ -1,7 +1,21 @@
-import { Bot } from "lucide-react";
+import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import ComingSoon from "@/components/dashboard/ComingSoon";
+import AgentPage from "@/components/agent/AgentPage";
+import { Card, SkeletonText } from "@/components/ui";
 
-export default function AiAgentPage() {
-  return <ComingSoon title="AI Agent" description="Your 24/7 sales assistant." icon={Bot} what="Set how the agent greets customers, which language it uses and when it should hand a chat to you." />;
+export const metadata: Metadata = { title: "AI Agent · Karobar.shop" };
+
+export default function Page() {
+  return (
+    <Suspense
+      fallback={
+        <Card className="mx-auto max-w-6xl p-5">
+          <SkeletonText lines={8} />
+        </Card>
+      }
+    >
+      <AgentPage />
+    </Suspense>
+  );
 }
