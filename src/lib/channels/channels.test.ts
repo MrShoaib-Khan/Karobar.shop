@@ -154,7 +154,7 @@ describe("Instagram webhook parsing", () => {
 });
 
 function mockFetch(response: unknown, status = 200) {
-  const fn = vi.fn(async (..._args: unknown[]) => new Response(JSON.stringify(response), { status, headers: { "content-type": "application/json" } }));
+  const fn = vi.fn<(url: unknown, init?: RequestInit) => Promise<Response>>(async () => new Response(JSON.stringify(response), { status, headers: { "content-type": "application/json" } }));
   vi.stubGlobal("fetch", fn);
   return fn;
 }
