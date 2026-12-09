@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 
 import { useMe } from "@/hooks/useMe";
 import {
@@ -15,9 +16,13 @@ import {
   Store,
 } from "lucide-react";
 
+const noopSubscribe = () => () => {};
+
 export default function WelcomeBanner() {
   const { data } = useMe();
-  const firstName = data?.user.fullName.split(" ")[0];
+  // The name comes from a client query: render it only after hydration so server and client HTML match.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const firstName = hydrated ? data?.user.fullName.split(" ")[0] : undefined;
   return (
     <section className="group relative isolate min-h-[185px] overflow-hidden rounded-[22px] border border-emerald-100 bg-gradient-to-r from-[#d9f8e9] via-[#e8fbf2] to-[#baf2d8] shadow-sm">
 
@@ -65,11 +70,11 @@ export default function WelcomeBanner() {
           <div className="mt-5 flex flex-wrap items-center gap-3">
 
             <Link
-              href="/store"
+              href="/dashboard/products"
               className="group/btn flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-700/20 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-700/30"
             >
-              <Store size={17} />
-              View Your Store
+              <Store size={17} aria-hidden />
+              Manage products
               <ArrowRight
                 size={16}
                 className="transition-transform group-hover/btn:translate-x-1"
@@ -77,11 +82,11 @@ export default function WelcomeBanner() {
             </Link>
 
             <Link
-              href="/analytics"
+              href="/dashboard/reports"
               className="flex items-center gap-2 rounded-xl border border-emerald-700/15 bg-white/50 px-4 py-3 text-sm font-semibold text-emerald-900 transition hover:bg-white/80"
             >
-              Explore Analytics
-              <ArrowUpRight size={16} />
+              See reports
+              <ArrowUpRight size={16} aria-hidden />
             </Link>
 
           </div>
