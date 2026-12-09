@@ -110,7 +110,7 @@ function CustomerView({ customer, orders }: { customer: CustomerDTO; orders: Ord
     <>
       <PageHeader
         backLink={
-          <Link href="/dashboard/customers" className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800">
+          <Link href="/dashboard/customers" className="-my-3 inline-flex min-h-11 items-center gap-1 pr-3 font-semibold text-emerald-700 hover:text-emerald-800">
             <ArrowLeft size={16} aria-hidden /> Customers
           </Link>
         }

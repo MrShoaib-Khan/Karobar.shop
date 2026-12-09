@@ -104,7 +104,7 @@ export default function CustomersList() {
           <Tabs items={tabs} value={segment} onChange={(v) => set({ segment: v === "all" ? "" : v })} ariaLabel="Customer segment" />
         </div>
         <div className="flex gap-2 px-4 pt-4 sm:px-5">
-          <SearchInput key={searchKey} defaultValue={values.search} onSearch={(v) => set({ search: v })} placeholder="Name, phone or email" className="flex-1" />
+          <SearchInput key={searchKey} defaultValue={values.search} onSearch={(v) => set({ search: v })} placeholder="Search customers" className="flex-1" />
           <Select
             aria-label="Status"
             value={status}

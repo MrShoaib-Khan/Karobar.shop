@@ -146,7 +146,7 @@ function OrderView({ order }: { order: OrderDTO }) {
     <>
       <PageHeader
         backLink={
-          <Link href="/dashboard/orders" className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800">
+          <Link href="/dashboard/orders" className="-my-3 inline-flex min-h-11 items-center gap-1 pr-3 font-semibold text-emerald-700 hover:text-emerald-800">
             <ArrowLeft size={16} aria-hidden /> Orders
           </Link>
         }
@@ -235,8 +235,8 @@ function OrderView({ order }: { order: OrderDTO }) {
             <CardHeader
               title="Customer"
               action={
-                <Link href={`/dashboard/customers/${order.customer.id}`} className="text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-                  View
+                <Link href={`/dashboard/customers/${order.customer.id}`} className="-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+                  View customer
                 </Link>
               }
             />

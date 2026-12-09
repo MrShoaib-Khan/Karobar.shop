@@ -439,7 +439,7 @@ export default function NewOrderWizard() {
     <>
       <PageHeader
         backLink={
-          <Link href="/dashboard/orders" className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800">
+          <Link href="/dashboard/orders" className="-my-3 inline-flex min-h-11 items-center gap-1 pr-3 font-semibold text-emerald-700 hover:text-emerald-800">
             <ArrowLeft size={16} aria-hidden /> Orders
           </Link>
         }
