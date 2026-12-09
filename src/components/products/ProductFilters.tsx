@@ -1,56 +1,101 @@
+"use client";
 
-import { Search, SlidersHorizontal } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
-interface ProductFiltersProps {
+import { SearchInput, Select, Tabs, type TabItem } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import type { Category, ProductStats } from "@/types/product";
+import type { ProductSort } from "@/validators/products";
+
+export type StatusTab = "all" | "active" | "draft" | "out_of_stock";
+
+export interface ProductFilterState {
+  status: StatusTab;
   search: string;
-  setSearch: (value: string) => void;
-  category: string;
-  setCategory: (value: string) => void;
-  categories: string[];
+  categoryId: string;
+  lowStock: boolean;
+  sort: ProductSort;
 }
 
+const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "name_asc", label: "Name A–Z" },
+  { value: "name_desc", label: "Name Z–A" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "stock_asc", label: "Stock: low to high" },
+  { value: "stock_desc", label: "Stock: high to low" },
+];
+
 export default function ProductFilters({
-  search,
-  setSearch,
-  category,
-  setCategory,
+  value,
+  onChange,
   categories,
-}: ProductFiltersProps) {
+  stats,
+}: {
+  value: ProductFilterState;
+  onChange: (patch: Partial<ProductFilterState>) => void;
+  categories: Category[];
+  stats: ProductStats | undefined;
+}) {
+  const tabs: TabItem<StatusTab>[] = [
+    { value: "all", label: "All", count: stats?.total },
+    { value: "active", label: "Active", count: stats?.active },
+    { value: "draft", label: "Draft", count: stats?.draft },
+    { value: "out_of_stock", label: "Out of stock", count: stats?.outOfStock },
+  ];
+
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:flex-row">
-      <div className="relative flex-1">
-        <Search
-          size={18}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-        />
-
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search products by name or SKU..."
-          className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-        />
+    <div className="border-b border-slate-100">
+      <div className="px-4 pt-2 sm:px-5">
+        <Tabs items={tabs} value={value.status} onChange={(status) => onChange({ status })} ariaLabel="Product status" />
       </div>
-
-      <div className="relative sm:w-52">
-        <SlidersHorizontal
-          size={17}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+      <div className="grid grid-cols-2 gap-2 px-4 py-3 sm:px-5 lg:flex lg:items-center">
+        <SearchInput
+          defaultValue={value.search}
+          onSearch={(search) => onChange({ search })}
+          placeholder="Search name or SKU"
+          className="col-span-2 lg:max-w-sm"
         />
-
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="w-full appearance-none rounded-xl border border-gray-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-indigo-500"
+        <Select
+          aria-label="Category"
+          value={value.categoryId}
+          onChange={(e) => onChange({ categoryId: e.target.value })}
+          className="lg:w-48"
         >
-          <option value="All">All Categories</option>
-
-          {categories.map((item) => (
-            <option key={item} value={item}>
-              {item}
+          <option value="">All categories</option>
+          <option value="none">No category</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name} ({c.productCount})
             </option>
           ))}
-        </select>
+        </Select>
+        <Select
+          aria-label="Sort"
+          value={value.sort}
+          onChange={(e) => onChange({ sort: e.target.value as ProductSort })}
+          options={SORT_OPTIONS}
+          className="lg:w-52"
+        />
+        <button
+          type="button"
+          onClick={() => onChange({ lowStock: !value.lowStock })}
+          aria-pressed={value.lowStock}
+          className={cn(
+            "col-span-2 inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 text-sm font-semibold transition lg:col-span-1",
+            value.lowStock
+              ? "border-amber-300 bg-amber-50 text-amber-800"
+              : "border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:text-amber-800"
+          )}
+        >
+          <AlertTriangle size={16} aria-hidden />
+          Low stock only
+          {stats && stats.lowStock > 0 && (
+            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", value.lowStock ? "bg-amber-200/70" : "bg-slate-100")}>{stats.lowStock}</span>
+          )}
+        </button>
       </div>
     </div>
   );

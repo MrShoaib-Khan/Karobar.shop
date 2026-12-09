@@ -67,7 +67,7 @@ export async function checkStockAlert(
         body: out
           ? "Customers can't order it until you add stock."
           : `Only ${p.stockQuantity} left (alert at ${p.lowStockThreshold}). Restock soon.`,
-        link: `/dashboard/products?search=${encodeURIComponent(p.name)}`,
+        link: `/dashboard/products?edit=${p._id.toString()}`,
         data: { productId: p._id.toString(), stockQuantity: p.stockQuantity, lowStockThreshold: p.lowStockThreshold },
         dedupeKey: `stock:${p._id.toString()}:${level}:${Date.now()}`,
       },
