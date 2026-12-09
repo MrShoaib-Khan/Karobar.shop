@@ -11,6 +11,7 @@ import { POST as reply } from "@/app/(backend)/api/conversations/[id]/messages/r
 import { INSTAGRAM_CALLS_PER_HOUR } from "@/constants/channels";
 import { processInboundMessage } from "@/lib/agent/engine";
 import { decrypt } from "@/lib/crypto";
+import { RateLimitBucket } from "@/lib/rate-limit";
 import Channel from "@/models/Channel";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
@@ -266,15 +267,26 @@ describe("outbound reliability", () => {
 
   it("Instagram: stops at 200 sends per hour and queues the rest for retry", async () => {
     const { user } = await createTestSeller();
-    await createChannel(user._id, { type: "instagram", provider: "mock" });
+    const ch = await createChannel(user._id, { type: "instagram", provider: "mock" });
     const conv = await createConversation(user._id, { channelType: "instagram", customerHandle: "IGSID9" });
     const now = new Date();
-    for (let i = 0; i < INSTAGRAM_CALLS_PER_HOUR; i += 1) {
-      const m = await sendOutbound({ sellerId: user._id, conversation: conv, content: { type: "text", text: `m${i}` }, sender: "agent", now });
-      expect(m.status).toBe("sent");
+    for (let i = 0; i < 3; i += 1) {
+      expect((await sendOutbound({ sellerId: user._id, conversation: conv, content: { type: "text", text: `m${i}` }, sender: "agent", now })).status).toBe("sent");
     }
+    // Fast-forward the hourly counter to the limit (same key/window as lib/rate-limit).
+    const windowMs = 3600 * 1000;
+    const windowStart = Math.floor(Date.now() / windowMs) * windowMs;
+    await RateLimitBucket.updateOne({ _id: `ig-send:${ch._id.toString()}|${windowStart}` }, { $set: { count: INSTAGRAM_CALLS_PER_HOUR - 1 } });
+    expect((await sendOutbound({ sellerId: user._id, conversation: conv, content: { type: "text", text: "200th" }, sender: "agent", now })).status).toBe("sent");
+
     const over = await sendOutbound({ sellerId: user._id, conversation: conv, content: { type: "text", text: "one too many" }, sender: "agent", now });
     expect(over).toMatchObject({ status: "failed", error: { code: "RATE_LIMITED" } });
     expect(over.nextRetryAt!.getTime()).toBeGreaterThan(now.getTime());
+
+    // Another Instagram account has its own limit.
+    const other = await createTestSeller();
+    await createChannel(other.user._id, { type: "instagram", provider: "mock" });
+    const otherConv = await createConversation(other.user._id, { channelType: "instagram", customerHandle: "IGSID9" });
+    expect((await sendOutbound({ sellerId: other.user._id, conversation: otherConv, content: { type: "text", text: "hi" }, sender: "agent", now })).status).toBe("sent");
   });
 });
