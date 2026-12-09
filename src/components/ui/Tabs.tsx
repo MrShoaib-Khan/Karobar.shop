@@ -35,6 +35,8 @@ export function Tabs<V extends string>({
   const scroller = useRef<HTMLDivElement>(null);
   const firstScroll = useRef(true);
   const selectedIndex = items.findIndex((item) => item.value === value);
+  // Counts arrive after the first paint and widen the tabs, so re-check when they change.
+  const layoutKey = items.map((item) => `${item.value}:${item.count ?? ""}`).join("|");
 
   // Keep the selected tab visible inside the strip (horizontal only — never scrolls the page).
   useEffect(() => {
@@ -48,7 +50,7 @@ export function Tabs<V extends string>({
       strip.scrollTo({ left: Math.max(0, target), behavior: firstScroll.current ? "auto" : "smooth" });
     }
     firstScroll.current = false;
-  }, [selectedIndex]);
+  }, [selectedIndex, layoutKey]);
 
   const onKeyDown = (e: KeyboardEvent, index: number) => {
     let next = -1;
