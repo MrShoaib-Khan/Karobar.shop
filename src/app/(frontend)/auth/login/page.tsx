@@ -1,11 +1,15 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { AuthFallback } from "@/components/auth/AuthShell";
 import LoginPanel from "@/components/auth/LoginPanel";
+
+export const metadata: Metadata = { title: "Log in · Karobar.shop" };
 
 export default function LoginPage() {
   return (
-    <main className="auth-background min-h-screen p-4 md:p-7">
-      <div className="mx-auto max-w-[1500px]">
-        <LoginPanel />
-      </div>
-    </main>
+    <Suspense fallback={<AuthFallback />}>
+      <LoginPanel />
+    </Suspense>
   );
 }

@@ -1,11 +1,15 @@
-import SignupPanel from  "@/components/auth/SignupPanel";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { AuthFallback } from "@/components/auth/AuthShell";
+import SignupPanel from "@/components/auth/SignupPanel";
+
+export const metadata: Metadata = { title: "Create your account · Karobar.shop" };
 
 export default function RegisterPage() {
   return (
-    <main className="auth-background min-h-screen p-4 md:p-7">
-      <div className="mx-auto max-w-[1500px]">
-        <SignupPanel />
-      </div>
-    </main>
+    <Suspense fallback={<AuthFallback />}>
+      <SignupPanel />
+    </Suspense>
   );
 }
