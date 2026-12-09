@@ -206,6 +206,20 @@ describe("createOrder", () => {
     expect(err.errors?.["items.2.productId"]?.[0]).toContain("draft");
   });
 
+  it("refuses archived (deleted) products with a plain message, but old orders keep them", async () => {
+    const { sellerId, actor } = await setup();
+    const p = await makeProduct(sellerId, { name: "Old kurta", stockQuantity: 5 });
+    const old = await createOrder(sellerId, orderInput([{ productId: p._id.toString(), quantity: 1 }]), actor);
+    await Product.updateOne({ _id: p._id }, { $set: { archivedAt: new Date(), status: "draft" } });
+
+    const err = await expectHttpError(createOrder(sellerId, orderInput([{ productId: p._id.toString(), quantity: 1 }]), actor), 422, "PRODUCT_UNAVAILABLE");
+    expect(err.message).toBe("Old kurta was removed from your products and can't be ordered");
+
+    // Editing the old order (same line) still works and keeps the snapshot.
+    const edited = await updateOrder(sellerId, old.id, { items: [{ productId: p._id.toString(), quantity: 2 }] }, actor);
+    expect(edited.items[0]).toMatchObject({ name: "Old kurta", quantity: 2 });
+  });
+
   it("rejects the whole order when one line lacks stock — nothing changes", async () => {
     const { sellerId, actor } = await setup();
     const plenty = await makeProduct(sellerId, { name: "Plenty", stockQuantity: 10 });

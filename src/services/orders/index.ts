@@ -154,6 +154,10 @@ async function buildLines(
       errors[`items.${index}.productId`] = ["This product no longer exists"];
       return null;
     }
+    if (product.archivedAt) {
+      errors[`items.${index}.productId`] = [`${product.name} was removed from your products and can't be ordered`];
+      return null;
+    }
     if (product.status === "draft") {
       errors[`items.${index}.productId`] = [`${product.name} is a draft and can't be ordered`];
       return null;
