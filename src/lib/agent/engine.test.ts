@@ -18,7 +18,7 @@ import { createTestSeller } from "@/test/helpers";
 
 import { call, lastToolResults, text } from "./demo-model";
 import { processInboundMessage, type InboundMessage, type ProcessInboundResult } from "./engine";
-import { PHRASES } from "./language";
+import { PHRASES, type ConversationLanguage } from "./language";
 import { buildAgentTools, type AgentToolContext } from "./tools";
 
 const PHONE = "+923001234567";
@@ -56,8 +56,12 @@ async function seller(hours: Record<string, unknown> = ALL_DAY, settings: Partia
   return user._id as Types.ObjectId;
 }
 
-async function conversation(sellerId: Types.ObjectId, overrides: Partial<{ channelType: "whatsapp" | "instagram"; customerHandle: string; language: string; agentState: Record<string, unknown> }> = {}) {
-  return Conversation.create({ sellerId, channelType: "whatsapp", customerHandle: PHONE, ...overrides });
+async function conversation(
+  sellerId: Types.ObjectId,
+  overrides: Partial<{ channelType: "whatsapp" | "instagram"; customerHandle: string; language: ConversationLanguage; agentState: Record<string, unknown> }> = {}
+): Promise<ConversationDoc> {
+  const [doc] = await Conversation.create([{ sellerId, channelType: "whatsapp", customerHandle: PHONE, ...overrides }]);
+  return doc;
 }
 
 /** Acts like the channels layer: stores the inbound message, calls the engine, stores the replies. */
@@ -113,7 +117,7 @@ describe("processInboundMessage — rules before the model", () => {
     ["ur", PHRASES.voiceNote.ur],
     ["roman_ur", PHRASES.voiceNote.roman_ur],
     ["en", PHRASES.voiceNote.en],
-  ])("asks for typing after a voice note (%s)", async (language, expected) => {
+  ] as [ConversationLanguage, string][])("asks for typing after a voice note (%s)", async (language, expected) => {
     const sellerId = await seller();
     const conv = await conversation(sellerId, { language, agentState: { greeted: true } });
     const res = await chat(conv, { type: "audio", mimeType: "audio/ogg" });
