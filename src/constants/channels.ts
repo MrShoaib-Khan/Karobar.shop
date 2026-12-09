@@ -41,6 +41,7 @@ export const MESSAGE_TYPES = [
   "audio",
   "video",
   "document",
+  "sticker",
   "location",
   "template",
   "interactive",

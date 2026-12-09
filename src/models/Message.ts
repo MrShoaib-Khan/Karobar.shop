@@ -23,7 +23,14 @@ export interface IMessage extends Timestamps {
   senderUserId?: Types.ObjectId | null;
   type: MessageType;
   text?: string | null;
-  media?: { fileId?: Types.ObjectId | null; url?: string | null; mimeType?: string | null; caption?: string | null } | null;
+  media?: {
+    fileId?: Types.ObjectId | null;
+    url?: string | null;
+    mimeType?: string | null;
+    caption?: string | null;
+    /** Provider media id (WhatsApp media id), for downloading later. */
+    providerMediaId?: string | null;
+  } | null;
   location?: ILocationPin | null;
   template?: { name: string; language: string; params: string[] } | null;
   /** Provider message id (wamid / mid) — dedupes webhook retries. */
@@ -51,7 +58,7 @@ const messageSchema = new Schema<IMessage>(
     type: { type: String, enum: MESSAGE_TYPES, default: "text" },
     text: { type: String, default: null, maxlength: 8000 },
     media: {
-      type: new Schema({ fileId: { type: Schema.Types.ObjectId, default: null }, url: String, mimeType: String, caption: String }, { _id: false }),
+      type: new Schema({ fileId: { type: Schema.Types.ObjectId, default: null }, url: String, mimeType: String, caption: String, providerMediaId: String }, { _id: false }),
       default: null,
     },
     location: { type: locationPinSchema, default: null },
