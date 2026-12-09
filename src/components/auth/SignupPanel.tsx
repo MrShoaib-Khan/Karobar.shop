@@ -216,7 +216,7 @@ export default function SignupPanel() {
       </AuthCard>
       <p className="mt-5 text-center text-sm text-slate-600">
         Already have an account?{" "}
-        <Link href="/auth/login" className="font-semibold text-emerald-700 hover:underline">
+        <Link href="/auth/login" className="-my-3 inline-block py-3 font-semibold text-emerald-700 hover:underline">
           Log in
         </Link>
       </p>

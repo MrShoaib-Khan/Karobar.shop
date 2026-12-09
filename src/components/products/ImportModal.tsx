@@ -147,7 +147,7 @@ export default function ImportModal({ open, onClose }: { open: boolean; onClose:
             <li className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">1</span>
               <span>
-                <a href="/api/products/import/template" download className="font-semibold text-emerald-700 underline-offset-2 hover:underline">
+                <a href="/api/products/import/template" download className="-my-3 inline-block py-3 font-semibold text-emerald-700 underline-offset-2 hover:underline">
                   Download the template
                 </a>{" "}
                 and fill one product per row. Only <b>name</b> and <b>price</b> are required.

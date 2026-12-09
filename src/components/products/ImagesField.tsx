@@ -74,7 +74,7 @@ export default function ImagesField({
                 type="button"
                 onClick={() => remove(i)}
                 aria-label={`Remove photo ${i + 1}`}
-                className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/60 text-white backdrop-blur hover:bg-red-600"
+                className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-slate-900/60 text-white backdrop-blur hover:bg-red-600"
               >
                 <X size={16} aria-hidden />
               </button>

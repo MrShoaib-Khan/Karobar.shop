@@ -39,7 +39,7 @@ export default function LoginPanel() {
       </AuthCard>
       <p className="mt-5 text-center text-sm text-slate-600">
         New to Karobar.shop?{" "}
-        <Link href="/auth/register" className="font-semibold text-emerald-700 hover:underline">
+        <Link href="/auth/register" className="-my-3 inline-block py-3 font-semibold text-emerald-700 hover:underline">
           Create an account
         </Link>
       </p>
