@@ -6,10 +6,9 @@
 import { Types, type ClientSession } from "mongoose";
 
 import { HttpError, type FieldErrors } from "@/lib/api/errors";
-import { Notification } from "@/models/Notification";
 import { Product, syncStockStatus } from "@/models/Product";
-import { User } from "@/models/User";
 
+import { checkStockAlert } from "../products/stock";
 import { runInTransaction } from "./transaction";
 
 export { runInTransaction };
@@ -65,18 +64,11 @@ export function groupStockLines(lines: StockLine[]): Map<string, number> {
   return totals;
 }
 
-interface StockChange {
-  productId: Types.ObjectId;
-  name: string;
-  before: number;
-  after: number;
-  threshold: number;
-}
-
 /**
  * Atomically decrements stock for every line. All lines succeed or none do (transaction):
  * on any shortfall it throws `OutOfStockError` listing every short product.
- * Afterwards product status is re-synced (0 → out_of_stock) and low-stock alerts are created.
+ * Afterwards product status is re-synced (0 → out_of_stock) and low/out-of-stock alerts go through
+ * `checkStockAlert` — the one alert implementation, shared with manual stock changes.
  */
 export async function reserveStock(
   sellerId: Types.ObjectId | string,
@@ -89,13 +81,13 @@ export async function reserveStock(
 
   await runInTransaction(async (session) => {
     const failures: OutOfStockItem[] = [];
-    const changes: StockChange[] = [];
+    const changed: Types.ObjectId[] = [];
 
     for (const [productId, quantity] of totals) {
       const updated = await Product.findOneAndUpdate(
         { _id: productId, sellerId: sellerObjectId, stockQuantity: { $gte: quantity } },
         { $inc: { stockQuantity: -quantity } },
-        { session, returnDocument: "after", projection: { name: 1, stockQuantity: 1, lowStockThreshold: 1 } }
+        { session, returnDocument: "after", projection: { _id: 1 } }
       ).lean();
 
       if (!updated) {
@@ -103,23 +95,22 @@ export async function reserveStock(
         failures.push({ productId, name: current?.name ?? "This product", requested: quantity, available: Math.max(0, current?.stockQuantity ?? 0) });
         continue;
       }
-      changes.push({
-        productId: updated._id,
-        name: updated.name,
-        before: updated.stockQuantity + quantity,
-        after: updated.stockQuantity,
-        threshold: updated.lowStockThreshold ?? 0,
-      });
+      changed.push(updated._id);
     }
 
     if (failures.length) throw new OutOfStockError(failures);
 
-    for (const change of changes) await syncStockStatus(change.productId, { session });
-    await notifyStockAlerts(sellerObjectId, changes, session);
+    for (const productId of changed) {
+      await syncStockStatus(productId, { session });
+      await checkStockAlert(productId, { session });
+    }
   }, options.session);
 }
 
-/** Puts stock back (cancel, return, smaller edit). Re-syncs status (out_of_stock → active). */
+/**
+ * Puts stock back (cancel, return, smaller edit). Re-syncs status (out_of_stock → active) and lets
+ * `checkStockAlert` lower the remembered alert level, so the next real drop alerts again.
+ */
 export async function releaseStock(
   sellerId: Types.ObjectId | string,
   lines: StockLine[],
@@ -132,39 +123,9 @@ export async function releaseStock(
   await runInTransaction(async (session) => {
     for (const [productId, quantity] of totals) {
       const res = await Product.updateOne({ _id: productId, sellerId: sellerObjectId }, { $inc: { stockQuantity: quantity } }, { session });
-      if (res.matchedCount) await syncStockStatus(productId, { session });
+      if (!res.matchedCount) continue;
+      await syncStockStatus(productId, { session });
+      await checkStockAlert(productId, { session });
     }
   }, options.session);
-}
-
-/** Low-stock / out-of-stock notifications, only when a change crosses the threshold. */
-async function notifyStockAlerts(sellerId: Types.ObjectId, changes: StockChange[], session: ClientSession) {
-  const alerts = changes.filter((c) => (c.after <= 0 && c.before > 0) || (c.after <= c.threshold && c.before > c.threshold));
-  if (!alerts.length) return;
-
-  const seller = await User.findById(sellerId, { "settings.lowStockAlerts": 1 }, { session }).lean();
-  if (seller?.settings?.lowStockAlerts === false) return;
-
-  const docs = alerts.map((c) =>
-    c.after <= 0
-      ? {
-          sellerId,
-          type: "out_of_stock" as const,
-          severity: "error" as const,
-          title: `${c.name} is out of stock`,
-          body: "Customers can't order it until you add stock.",
-          link: "/dashboard/products",
-          data: { productId: c.productId.toString(), stockQuantity: c.after },
-        }
-      : {
-          sellerId,
-          type: "low_stock" as const,
-          severity: "warning" as const,
-          title: `Low stock: ${c.name}`,
-          body: `Only ${c.after} left.`,
-          link: "/dashboard/products",
-          data: { productId: c.productId.toString(), stockQuantity: c.after, threshold: c.threshold },
-        }
-  );
-  await Notification.insertMany(docs, { session });
 }

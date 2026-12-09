@@ -263,7 +263,7 @@ describe("createOrder", () => {
     await createOrder(sellerId, orderInput([{ productId: p._id.toString(), quantity: 1 }]), actor); // 1 left
     const alerts = await Notification.find({ sellerId, type: "low_stock" }).lean();
     expect(alerts).toHaveLength(1);
-    expect(alerts[0].title).toBe("Low stock: Dupatta");
+    expect(alerts[0].title).toBe("Dupatta is running low");
   });
 });
 

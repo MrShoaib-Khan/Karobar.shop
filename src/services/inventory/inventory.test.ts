@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { Notification } from "@/models/Notification";
 import { Product } from "@/models/Product";
 import { User } from "@/models/User";
-import { makeProduct } from "@/services/orders/test-fixtures";
+import { cancelOrder, createOrder } from "@/services/orders";
+import { makeProduct, orderInput, sellerActor } from "@/services/orders/test-fixtures";
+import { adjustStock } from "@/services/products/stock";
 import { createTestSeller } from "@/test/helpers";
 
 import { OutOfStockError, releaseStock, reserveStock } from "./index";
@@ -60,5 +62,35 @@ describe("inventory", () => {
     await reserveStock(user._id, [{ productId: draft._id, quantity: 1 }]);
     expect((await Product.findById(draft._id).lean())!.status).toBe("draft");
     expect(await Notification.countDocuments({ sellerId: user._id })).toBe(0);
+  });
+
+  it("orders and manual stock changes share one alert: no duplicate for the same crossing", async () => {
+    const { user } = await createTestSeller();
+    const actor = sellerActor(user._id);
+    const ctx = { sellerId: user._id, actor };
+    const p = await makeProduct(user._id, { name: "Chiffon dupatta", stockQuantity: 6, lowStockThreshold: 5 });
+    const count = (type: string) => Notification.countDocuments({ sellerId: user._id, type });
+
+    // An order takes it below the threshold → one low-stock alert.
+    const order = await createOrder(user._id, orderInput([{ productId: p._id.toString(), quantity: 2 }]), actor); // 4 left
+    expect(await count("low_stock")).toBe(1);
+    expect((await Product.findById(p._id).lean())!.stockAlert).toBe("low");
+
+    // A manual change that keeps it low must not alert again.
+    await adjustStock(ctx, p._id, { mode: "remove", quantity: 1 }); // 3 left
+    await reserveStock(user._id, [{ productId: p._id, quantity: 1 }]); // 2 left
+    expect(await count("low_stock")).toBe(1);
+
+    // Running out is a new, worse crossing → one out-of-stock alert, from either path.
+    await reserveStock(user._id, [{ productId: p._id, quantity: 2 }]); // 0 left
+    await adjustStock(ctx, p._id, { mode: "set", quantity: 0 });
+    expect(await count("out_of_stock")).toBe(1);
+
+    // Cancelling puts stock back above the threshold and re-arms the alert.
+    await adjustStock(ctx, p._id, { mode: "set", quantity: 4 });
+    await cancelOrder(user._id, order.id, actor); // 4 + 2 = 6 → above 5
+    expect((await Product.findById(p._id).lean())!.stockAlert).toBeNull();
+    await createOrder(user._id, orderInput([{ productId: p._id.toString(), quantity: 2 }]), actor); // 4 left
+    expect(await count("low_stock")).toBe(2);
   });
 });
