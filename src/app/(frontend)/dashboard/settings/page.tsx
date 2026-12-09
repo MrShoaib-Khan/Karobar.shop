@@ -1,7 +1,21 @@
-import { Settings } from "lucide-react";
+import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import ComingSoon from "@/components/dashboard/ComingSoon";
+import SettingsPage from "@/components/settings/SettingsPage";
+import { Card, SkeletonText } from "@/components/ui";
 
-export default function SettingsPage() {
-  return <ComingSoon title="Settings" description="Your business profile and account." icon={Settings} what="Update your logo, city, address, opening hours and account details." />;
+export const metadata: Metadata = { title: "Settings · Karobar.shop" };
+
+export default function Page() {
+  return (
+    <Suspense
+      fallback={
+        <Card className="mx-auto max-w-3xl p-5">
+          <SkeletonText lines={6} />
+        </Card>
+      }
+    >
+      <SettingsPage />
+    </Suspense>
+  );
 }
