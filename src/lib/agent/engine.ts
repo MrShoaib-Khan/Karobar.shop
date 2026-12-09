@@ -18,9 +18,16 @@
  * This file must not import from "next/*" so the engine can later move into a
  * separate service.
  */
-import type { Types } from "mongoose";
+import { randomUUID } from "node:crypto";
+
+import { Types } from "mongoose";
 
 import type { ChannelType } from "@/constants";
+
+import { runAgentTurn } from "./core";
+import { mongoConversationStore } from "./store";
+
+const MongoId = Types.ObjectId;
 
 export type InboundMessage =
   | { type: "text"; text: string }
@@ -57,10 +64,37 @@ export interface ProcessInboundResult {
 }
 
 /**
- * Placeholder until Phase 2B lands: hands every message to the seller.
- * Phase 2B replaces the body; the signature above is fixed.
+ * Decides the agent's replies to one inbound customer message (see `core.ts` for the steps).
+ * Never throws: on an unexpected error the conversation is handed to the seller.
  */
 export async function processInboundMessage(input: ProcessInboundInput): Promise<ProcessInboundResult> {
-  void input;
-  return { replies: [], handoff: true, handoffReason: "agent_not_available" };
+  const started = Date.now();
+  try {
+    const sellerId = toObjectId(input.sellerId);
+    const conversationId = toObjectId(input.conversationId);
+    const messageId = input.messageId ? toObjectId(input.messageId) : null;
+    const currentText = input.message.type === "text" ? input.message.text : null;
+    return await runAgentTurn({
+      sellerId,
+      channelType: input.channelType,
+      customerHandle: input.customerHandle,
+      customerName: input.customerName,
+      message: input.message,
+      store: mongoConversationStore(sellerId, conversationId, messageId, currentText),
+      turnId: messageId?.toString() ?? randomUUID(),
+      now: input.now,
+    });
+  } catch (error) {
+    console.error("[agent] processInboundMessage failed:", error);
+    return {
+      replies: [],
+      handoff: true,
+      handoffReason: "ai_error",
+      meta: { engine: "karobar-agent/1", path: "error", error: error instanceof Error ? error.message.slice(0, 300) : "unknown error", durationMs: Date.now() - started },
+    };
+  }
+}
+
+function toObjectId(id: Types.ObjectId | string): Types.ObjectId {
+  return typeof id === "string" ? new MongoId(id) : id;
 }
