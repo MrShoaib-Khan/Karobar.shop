@@ -1,131 +1,51 @@
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
+import { connectDB } from "@/lib/db";
+import { conflict, unauthorized } from "@/lib/api/errors";
+import { createSessionToken, hashPassword, verifyPassword } from "@/lib/auth";
+import { looksLikeEmail, normalizePhone } from "@/lib/phone";
+import User, { serializeUser } from "@/models/User";
+import type { LoginInput, RegisterInput } from "@/validators/auth";
 
-import User from "@/models/User";
-import connectDB from "@/lib/db";
-import { RegisterInput } from "@/validators/auth";
-
+/** Creates a seller account. Throws 409 when the email or phone is taken. */
 export async function registerUser(data: RegisterInput) {
   await connectDB();
 
-  const { fullName, email, phoneNumber, businessName, password } =
-    data;
+  const { fullName, email, phoneNumber, businessName, password } = data;
 
-  // Check duplicate email or phone
-  const existingUser = await User.findOne({
-    $or: [
-      { email },
-      { phoneNumber },
-    ],
-  });
-
-  if (existingUser) {
-    if (existingUser.email === email) {
-      throw new Error("EMAIL_ALREADY_EXISTS");
-    }
-
-    throw new Error("PHONE_ALREADY_EXISTS");
+  const existing = await User.findOne({ $or: [{ email }, { phoneNumber }] }).select("email").lean();
+  if (existing) {
+    throw existing.email === email
+      ? conflict("Email already registered", "EMAIL_ALREADY_EXISTS")
+      : conflict("Phone number already registered", "PHONE_ALREADY_EXISTS");
   }
 
-  // Hash password
-  const hashedPassword = await bcrypt.hash(password, 12);
-
-  // Create user
   const user = await User.create({
     fullName,
     email,
     phoneNumber,
     businessName,
-    password: hashedPassword,
+    password: await hashPassword(password),
+    role: "seller",
+    lastLoginAt: new Date(),
   });
 
-  // Generate JWT
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret) {
-    throw new Error("JWT_SECRET is not configured");
-  }
-
-  const token = jwt.sign(
-    {
-      userId: user._id.toString(),
-      role: user.role,
-    },
-    secret,
-    {
-      expiresIn: "1d",
-    }
-  );
-
-  return {
-    token,
-    user: {
-      id: user._id.toString(),
-      fullName: user.fullName,
-      email: user.email,
-      phoneNumber: user.phoneNumber,
-      businessName: user.businessName,
-      role: user.role,
-      isVerified: user.isVerified,
-      createdAt: user.createdAt,
-    },
-  };
+  return { token: await createSessionToken(user), user: serializeUser(user) };
 }
 
-interface LoginInput {
-  emailOrPhone: string;
-  password: string;
-}
-
+/** Logs in with an email or a phone number (any common format; normalized to E.164). */
 export async function loginUser(data: LoginInput) {
   await connectDB();
 
-  const { emailOrPhone, password } = data;
+  const identifier = data.emailOrPhone.trim();
+  const query = looksLikeEmail(identifier)
+    ? { email: identifier.toLowerCase() }
+    : { phoneNumber: normalizePhone(identifier) ?? identifier };
 
-  const identifier = emailOrPhone.trim();
+  const user = await User.findOne(query).select("+password");
+  const valid = user ? await verifyPassword(data.password, user.password) : false;
+  if (!user || !valid) throw unauthorized("Invalid email/phone or password");
+  if (!user.isActive) throw unauthorized("This account is deactivated. Contact support.");
 
-  // Find user using email or phone number
-  const user = await User.findOne({
-    $or: [
-      { email: identifier.toLowerCase() },
-      { phone: identifier },
-    ],
-  }).select("+password");
+  await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
 
-  if (!user) {
-    throw new Error("INVALID_CREDENTIALS");
-  }
-
-  // Compare password
-  const isPasswordValid = await bcrypt.compare(
-    password,
-    user.password
-  );
-
-  if (!isPasswordValid) {
-    throw new Error("INVALID_CREDENTIALS");
-  }
-
-  const JWT_SECRET = process.env.JWT_SECRET;
-
-  if (!JWT_SECRET) {
-    throw new Error("JWT_SECRET_MISSING");
-  }
-
-  // Generate JWT token
-  const token = jwt.sign(
-    { userId: user._id.toString() },
-    JWT_SECRET,
-    { expiresIn: "1d" }
-  );
-
-  return {
-    token,
-    user: {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      phone: user.phone,
-    },
-  };
+  return { token: await createSessionToken(user), user: serializeUser(user) };
 }

@@ -1,77 +1,15 @@
-
-import { NextRequest, NextResponse } from "next/server";
-
-import { loginSchema } from "@/validators/auth";
+import { ok, parseBody, tooManyRequests, withApi } from "@/lib/api";
+import { clientIp, setSessionCookie } from "@/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
 import { loginUser } from "@/services/auth";
+import { loginSchema } from "@/validators/auth";
 
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
+export const POST = withApi(async (req) => {
+  const input = await parseBody(req, loginSchema);
 
-    // Validate request body
-    const validation = loginSchema.safeParse(body);
+  const limit = await rateLimit(`login:${clientIp(req)}`, 20, 15 * 60);
+  if (!limit.allowed) throw tooManyRequests("Too many login attempts. Please wait a few minutes.", (limit.resetAt.getTime() - Date.now()) / 1000);
 
-    if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Validation failed",
-          errors: validation.error.flatten().fieldErrors,
-        },
-        { status: 400 }
-      );
-    }
-
-    // Login user
-    const result = await loginUser(validation.data);
-
-    // Create response
-    const response = NextResponse.json(
-      {
-        success: true,
-        message: "Login successful",
-        data: {
-          user: result.user,
-        },
-      },
-      { status: 200 }
-    );
-
-    // Secure authentication cookie
-    response.cookies.set({
-      name: "auth_token",
-      value: result.token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24,
-    });
-
-    return response;
-
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Something went wrong";
-
-    if (message === "INVALID_CREDENTIALS") {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid email/phone or password",
-        },
-        { status: 401 }
-      );
-    }
-
-    console.error("Login error:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Internal server error",
-      },
-      { status: 500 }
-    );
-  }
-}
+  const { token, user } = await loginUser(input);
+  return setSessionCookie(ok({ user }, { status: 200, message: "Login successful" }), token);
+});
