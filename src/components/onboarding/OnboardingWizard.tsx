@@ -246,6 +246,8 @@ function ProductStep({ onDone, onBack }: { onDone: () => void; onBack?: () => vo
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Set once the product exists, so a retry (e.g. the step save failed) doesn't add it twice.
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const save = useSaveStep();
 
   const submit = async (e: FormEvent) => {
@@ -262,13 +264,16 @@ function ProductStep({ onDone, onBack }: { onDone: () => void; onBack?: () => vo
 
     setSaving(true);
     try {
-      await apiPost("/api/products", {
-        name: name.trim(),
-        price: priceNum,
-        stockQuantity: stockNum,
-        ...(description.trim() ? { description: description.trim() } : {}),
-        status: "active",
-      });
+      if (!createdId) {
+        const { product } = await apiPost<{ product: { id: string } }>("/api/products", {
+          name: name.trim(),
+          price: priceNum,
+          stockQuantity: stockNum,
+          ...(description.trim() ? { description: description.trim() } : {}),
+          status: "active",
+        });
+        setCreatedId(product.id);
+      }
       save.mutate({ step: "product", action: "done" }, { onSuccess: onDone, onSettled: () => setSaving(false) });
     } catch (error) {
       setSaving(false);
