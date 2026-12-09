@@ -82,13 +82,63 @@ function summaryLines(s: Summary): string {
   return s.items.map((i) => `• ${i.quantity}× ${i.name} — ${formatRs(i.lineTotal)}`).join("\n");
 }
 
+/** Order details the demo asks for, one per line: "Product: …", "Naam: …", "Address: …", "City: …" (+ optional "Size: …"). */
+export interface DemoOrderForm {
+  product: string;
+  quantity: number;
+  variant: string | null;
+  customerName: string;
+  address: string;
+  city: string;
+}
+
+const FORM_FIELDS: [keyof DemoOrderForm | "qty", RegExp][] = [
+  ["product", /^(product|item|order|cheez|saman)$/],
+  ["qty", /^(qty|quantity|tadaad|kitne|pieces?)$/],
+  ["variant", /^(size|color|colour|rang|variant|option)$/],
+  ["customerName", /^(name|naam|nam)$/],
+  ["address", /^(address|pata|adress|ghar ka pata)$/],
+  ["city", /^(city|sheher|shehar|shahar|shehr)$/],
+];
+
+/** Parses the demo order form; null unless product, name, address and city are all there. */
+export function parseDemoOrderForm(message: string): DemoOrderForm | null {
+  const found: Partial<Record<keyof DemoOrderForm | "qty", string>> = {};
+  for (const line of message.split(/\n|;/)) {
+    const m = /^\s*([\p{L} ]{2,20}?)\s*[:=\-]\s*(.+?)\s*$/u.exec(line);
+    if (!m) continue;
+    const key = FORM_FIELDS.find(([, re]) => re.test(m[1].trim().toLowerCase()))?.[0];
+    if (key && !found[key]) found[key] = m[2];
+  }
+  if (!found.product || !found.customerName || !found.address || !found.city) return null;
+  let product = found.product;
+  let quantity = Number(found.qty?.match(/\d+/)?.[0] ?? 0);
+  const inline = /^(\d{1,2})\s*[x×]\s*(.+)$/i.exec(product) ?? /^(.+?)\s*[x×]\s*(\d{1,2})$/i.exec(product);
+  if (inline) {
+    const [a, b] = [inline[1], inline[2]];
+    quantity = quantity || Number(/^\d+$/.test(a) ? a : b);
+    product = /^\d+$/.test(a) ? b : a;
+  }
+  return { product: product.trim(), quantity: Math.min(Math.max(quantity || 1, 1), 50), variant: found.variant ?? null, customerName: found.customerName, address: found.address, city: found.city };
+}
+
 /** Text for the result of the tool that just ran (or a follow-up tool call). */
-function afterTool(toolName: string, value: unknown, lang: Lang): LanguageModelV4Content {
+function afterTool(toolName: string, value: unknown, lang: Lang, form: DemoOrderForm | null = null): LanguageModelV4Content {
   const v = (value ?? {}) as Record<string, unknown>;
   switch (toolName) {
     case "searchProducts": {
       const products = (v.products as AgentProduct[] | undefined) ?? [];
       const suggestions = (v.suggestions as AgentProduct[] | undefined) ?? [];
+      if (form && v.matched && products.length && products[0].inStock) {
+        // The customer filled in the order form: quote the best match (createOrder shows the summary first).
+        return call("createOrder", {
+          customerName: form.customerName,
+          address: form.address,
+          city: form.city,
+          paymentMethod: "cod",
+          items: [{ productId: products[0].id, quantity: form.quantity, ...(form.variant ? { variant: form.variant } : {}) }],
+        });
+      }
       if (products.length === 1 && !products[0].inStock) return call("suggestAlternatives", { productId: products[0].id });
       if (products.length) {
         const head = v.matched
@@ -133,7 +183,7 @@ function afterTool(toolName: string, value: unknown, lang: Lang): LanguageModelV
       if (Array.isArray(v.alternatives) && v.alternatives.length) {
         return text(`${String(v.message ?? "")}\n${L(lang, "You might like:", "Ye bhi dekh lein:", "یہ بھی دیکھ لیں:")}\n${(v.alternatives as AgentProduct[]).map((p) => productLine(p, lang)).join("\n")}`);
       }
-      return text(String(v.message ?? L(lang, "Sorry, I couldn't place the order. Our team will help you.", "Maazrat, order nahi lag saka. Team aap ki madad karegi.", "معذرت، آرڈر نہیں لگ سکا۔ ٹیم آپ کی مدد کرے گی۔")).replace(/^Tell the customer /i, ""));
+      return text(String(v.message ?? L(lang, "Sorry, I couldn't place the order. Our team will help you.", "Maazrat, order nahi lag saka. Team aap ki madad karegi.", "معذرت، آرڈر نہیں لگ سکا۔ ٹیم آپ کی مدد کرے گی۔")).replace(/^Tell the customer /i, "").replace(/^Ask which (.+?) the customer wants for (.+?)\.$/i, "Which $1 would you like for $2?"));
     }
     case "handoffToHuman":
       return text(L(lang, "I'm connecting you with our team. They'll reply shortly.", "Main aap ko hamari team se mila raha hoon, woh jald jawab denge.", "میں آپ کو ہماری ٹیم سے ملا رہا ہوں، وہ جلد جواب دیں گے۔"));
@@ -159,8 +209,9 @@ export function demoAgentStep(options: LanguageModelV4CallOptions): LanguageMode
   const user = lastUserText(options.prompt);
   const lang = replyLanguage(system, user);
 
+  const form = parseDemoOrderForm(user);
   const results = lastToolResults(options.prompt);
-  if (results.length) return [afterTool(results[0].toolName, results[0].value, lang)];
+  if (results.length) return [afterTool(results[0].toolName, results[0].value, lang, form)];
 
   if (user.startsWith("[System check]")) {
     return [text(L(lang, "Let me check the exact price with our team — someone will reply shortly.", "Main exact price team se confirm kar leta hoon.", "میں درست قیمت ٹیم سے تصدیق کر لیتا ہوں۔"))];
@@ -191,6 +242,8 @@ export function demoAgentStep(options: LanguageModelV4CallOptions): LanguageMode
     }
   }
 
+  if (form) return [call("searchProducts", { query: form.product.slice(0, 200) })];
+
   if (ORDER_STATUS_RE.test(user)) {
     const number = /KRB-?\s?(\d{3,})/i.exec(user)?.[1];
     return [call("getOrderStatus", number ? { orderNumber: `KRB-${number}` } : {})];
@@ -201,9 +254,9 @@ export function demoAgentStep(options: LanguageModelV4CallOptions): LanguageMode
       text(
         L(
           lang,
-          "Sure! To place your order please send: the product name (and size/colour), your name, full address and city. (Demo mode: add an AI key to book orders from free text.)",
-          "Zaroor! Order ke liye ye bhej dein: product ka naam (size/colour), apna naam, poora address aur sheher. (Demo mode: free text se order ke liye AI key lagayein.)",
-          "ضرور! آرڈر کے لیے یہ بھیج دیں: پروڈکٹ کا نام (سائز/رنگ)، اپنا نام، پورا پتہ اور شہر۔"
+          "Sure! To order, send these lines in one message:\nProduct: (name, and size if any)\nName: your name\nAddress: house, street, area\nCity: your city",
+          "Zaroor! Order ke liye ye lines ek message mein bhej dein:\nProduct: (naam, aur size agar ho)\nNaam: aap ka naam\nAddress: ghar, gali, area\nCity: aap ka sheher",
+          "ضرور! آرڈر کے لیے یہ لائنیں ایک میسج میں بھیج دیں:\nProduct: (نام، اور سائز اگر ہو)\nNaam: آپ کا نام\nAddress: گھر، گلی، علاقہ\nCity: آپ کا شہر"
         )
       ),
     ];

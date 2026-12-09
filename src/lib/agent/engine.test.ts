@@ -16,7 +16,7 @@ import { createOrder } from "@/services/orders";
 import { agentActor, makeProduct, orderInput, sellerActor } from "@/services/orders/test-fixtures";
 import { createTestSeller } from "@/test/helpers";
 
-import { call, lastToolResults, text } from "./demo-model";
+import { call, lastToolResults, parseDemoOrderForm, text } from "./demo-model";
 import { processInboundMessage, type InboundMessage, type ProcessInboundResult } from "./engine";
 import { PHRASES, type ConversationLanguage } from "./language";
 import { buildAgentTools, type AgentToolContext } from "./tools";
@@ -265,6 +265,34 @@ describe("processInboundMessage — tools", () => {
     const res = await chat(conv, "chikankari kurta kitne ka hai?");
     expect(texts(res)).toContain("Chikankari kurta — Rs 4,200");
     expect(res.meta).toMatchObject({ demo: true, provider: "mock", model: "karobar-demo-agent" });
+  });
+
+  it("demo brain: books from the order form it asks for, after a YES", async () => {
+    const product = await makeProduct(sellerId, { name: "Printed lawn 2pc", price: 2800, stockQuantity: 10 });
+    const conv = await conversation(sellerId, { language: "roman_ur", agentState: { greeted: true } });
+    expect(texts(await chat(conv, "order karna hai"))).toMatch(/Product:[\s\S]*Naam:[\s\S]*Address:[\s\S]*City:/);
+    const quote = await chat(conv, "Product: Printed lawn 2pc x2\nNaam: Sana Test\nAddress: House 4, Street 9, Gulberg\nCity: Lahore");
+    expect(texts(quote)).toContain("Rs 5,600");
+    expect(await Order.countDocuments({ sellerId })).toBe(0);
+    const placed = await chat(conv, "haan");
+    expect(texts(placed)).toMatch(/KRB-1001/);
+    const order = await Order.findOne({ sellerId }).lean();
+    expect(order).toMatchObject({ total: 5600, channel: "whatsapp", createdBy: { type: "agent" } });
+    expect(order?.shippingAddress).toMatchObject({ line1: "House 4, Street 9, Gulberg", city: "Lahore" });
+    expect((await Product.findById(product._id).lean())?.stockQuantity).toBe(8);
+  });
+
+  it("demo brain: parses the order form (quantity, size, Urdu labels) and ignores half-filled forms", () => {
+    expect(parseDemoOrderForm("Product: 3 x Kurta\nSize: M\nName: Ali\nPata: Flat 2, Block B\nSheher: Karachi")).toEqual({
+      product: "Kurta",
+      quantity: 3,
+      variant: "M",
+      customerName: "Ali",
+      address: "Flat 2, Block B",
+      city: "Karachi",
+    });
+    expect(parseDemoOrderForm("Product: Kurta; Naam: Ali; Address: Street 5; City: Multan")).toMatchObject({ product: "Kurta", quantity: 1, city: "Multan" });
+    expect(parseDemoOrderForm("Product: Kurta\nName: Ali")).toBeNull();
   });
 
   it("suggests alternatives when the product is out of stock", async () => {
