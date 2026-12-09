@@ -37,6 +37,9 @@ import { CONFIRM_COPY, PRIMARY_NEXT, actionLabel, actorLabel, doneText } from ".
 import OrderActivity from "./OrderActivity";
 import OrderNotes from "./OrderNotes";
 import OrderTimeline from "./OrderTimeline";
+import PaymentPanel from "./panels/PaymentPanel";
+import ReturnsPanel from "./panels/ReturnsPanel";
+import ShippingPanel from "./panels/ShippingPanel";
 
 const RTO_TEXT = "This order is in transit. Cancellation will result in RTO charges.";
 
@@ -288,6 +291,8 @@ function OrderView({ order }: { order: OrderDTO }) {
             </CardBody>
           </Card>
 
+          <ShippingPanel order={order} />
+
           <Card>
             <CardHeader title="Payment" action={<StatusBadge status={order.paymentStatus} />} />
             <CardBody>
@@ -299,6 +304,8 @@ function OrderView({ order }: { order: OrderDTO }) {
               </dl>
             </CardBody>
           </Card>
+
+          <PaymentPanel order={order} />
 
           <Card>
             <CardBody>
@@ -324,6 +331,8 @@ function OrderView({ order }: { order: OrderDTO }) {
               <OrderTimeline order={order} />
             </CardBody>
           </Card>
+
+          <ReturnsPanel order={order} />
 
           <Card>
             <CardHeader title="Internal notes" description="Only you and your team see these." />
