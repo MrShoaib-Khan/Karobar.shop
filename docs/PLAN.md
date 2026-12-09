@@ -16,9 +16,11 @@ This file is the shared plan for everyone (and every agent) working on the repo.
 | D5 | Supabase phone OTP | `src/lib/sms` adapter. The dev provider logs the code (and returns it in the API response when `NODE_ENV !== "production"`) | Same as D3 |
 | D6 | shadcn/ui | Keep the **existing hand-built Tailwind components** and their look. TanStack Query for data fetching; zod for validation (shared client/server) | Consistent with the screens already built |
 | D7 | Fixed public plans on the landing page | **No public prices** (blueprint §12): the pricing section becomes "Custom pricing for every business — talk to us". Per-seller pricing is set in the admin panel | Blueprint §12 |
-| D8 | — | AI: Vercel AI SDK (`ai` + `@ai-sdk/google`), model from `AI_MODEL` (default `gemini-2.5-flash`). Tests use the AI SDK mock model | Blueprint §2.5 |
+| D8 | Gemini only | AI: Vercel AI SDK with **OpenAI or Gemini** (`src/lib/ai/provider.ts`: `AI_PROVIDER`, else auto-detect from `OPENAI_API_KEY` / `GEMINI_API_KEY`, Gemini preferred when both; `AI_MODEL` override; a deterministic mock when no key). Tests use the AI SDK mock model | The team will use an OpenAI or a Gemini key |
 
 ## 2. Engineering conventions (all phases)
+
+- **UI (product requirement): really nice, very simple, fully mobile-friendly.** Follow `docs/UI.md`, build screens from `src/components/ui/`, and check every screen with `scripts/screenshot.mjs` at 390×844 and 1440×900 before calling it done. No sideways scroll at 360px.
 
 - **Next.js 16.4** (`AGENTS.md`): read the matching guide in `node_modules/next/dist/docs/` before using a Next API. `src/proxy.ts` replaces middleware; route `params` are Promises.
 - **Layout:** pages in `src/app/(frontend)/…`, APIs in `src/app/(backend)/api/…`, models in `src/models/`, business logic in `src/services/<module>/`, zod schemas in `src/validators/`, adapters in `src/lib/<service>/`, shared types/constants in `src/types/` and `src/constants/`.
@@ -64,7 +66,12 @@ Contract between 2A and 2B: `processInboundMessage({ sellerId, channelType, conv
 
 ### Phase 4 — Business & insights (P2) — 3 agents in parallel
 - **4A Analytics & dashboard home:** real stats on the dashboard home (sales, orders, AI-handled messages, top products, recent orders, low stock), Reports page (sales over time, orders by channel/status, RTO rate, COD outstanding, refunds), in-app notifications bell with an email adapter (Resend + console mock).
-- **4B Admin & billing:** founder admin panel (`role: admin`): sellers list, per-seller `PricingPlan` (commission %, monthly fee, AI fee per order, shipping markup %, free orders/month, notes, agreed/valid dates), billing engine, monthly invoice generation, recording seller payments, platform finance dashboard (revenue per seller, total, outstanding).
+- **4B Admin console & billing (polished — a headline feature):** founder admin panel (`role: admin`):
+  - **Account switcher:** search every seller and switch into their account with one click; the admin can do anything the seller can (sessions from Phase 0, audit actor = admin), with a clear "Viewing as … — Return to admin" banner.
+  - **Invites:** invite a business by email/phone on a **free** plan or a **custom** plan (commission %, monthly fee, AI fee per order, shipping markup %, free orders/month, notes, agreed/valid dates); the invite link pre-applies the plan at sign-up; resend/revoke.
+  - **Plans & charges:** edit any seller's plan; charge a seller manually (one-off or monthly), mark paid (method + reference), waive or cancel.
+  - **Billing engine:** monthly invoices from commission + monthly fee + AI fees + shipping markup − free orders, plus manual charges.
+  - **Finance dashboard:** revenue per seller, platform total, outstanding; **admin activity log** (every switch-in and change).
 - **4C Platform polish:** landing page updates (custom pricing per D7, real links), cron jobs (auto-cancel unconfirmed orders after the SLA, default 24h; tracking sync; COD remittance overdue alerts), security pass (PII encryption for customer phone/address at rest, rate limits on public endpoints, headers), data-deletion handling, README with setup/env docs and `.env.example`.
 
 ## 4. Decisions for the blueprint's open questions (§7)
