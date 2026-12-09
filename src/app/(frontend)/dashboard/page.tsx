@@ -8,10 +8,14 @@ import TopProducts from "@/components/dashboard/TopProducts";
 import ShippingRates from "@/components/dashboard/ShippingRates";
 import PaymentMethods from "@/components/dashboard/PaymentMethods";
 import GrowthBanner from "@/components/dashboard/GrowthBanner";
+import OnboardingBanner from "@/components/onboarding/OnboardingBanner";
 
 export default function DashboardPage() {
   return (
       <div className="space-y-4">
+        {/* Unfinished setup reminder (dismissible) */}
+        <OnboardingBanner />
+
         {/* Welcome */}
         <WelcomeBanner />
 
