@@ -1,12 +1,16 @@
 import { Schema, type HydratedDocument, type Types } from "mongoose";
 
-import { defineModel, dimensionsSchema, integerAmount, type IDimensions, type Timestamps } from "./shared";
+import { auditEntrySchema, defineModel, dimensionsSchema, integerAmount, type IAuditEntry, type IDimensions, type Timestamps } from "./shared";
 
 export const PRODUCT_STATUSES = ["active", "draft", "out_of_stock"] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
 export const MAX_PRODUCT_IMAGES = 5;
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
+
+/** Last stock alert sent while stock stays low (prevents duplicate notifications). */
+export const STOCK_ALERT_LEVELS = ["low", "out"] as const;
+export type StockAlertLevel = (typeof STOCK_ALERT_LEVELS)[number];
 
 export interface IProductVariant {
   /** e.g. "Size", "Color", "Weight" */
@@ -40,6 +44,12 @@ export interface IProduct extends Timestamps {
   /** Unique per seller when set. */
   sku?: string | null;
   tags: string[];
+  /** Set when a product that appears in orders is deleted: hidden everywhere, kept for order history. */
+  archivedAt?: Date | null;
+  /** "low"/"out" once a stock alert was sent; reset to null when stock is back above the threshold. */
+  stockAlert?: StockAlertLevel | null;
+  /** Stock changes and other edits (not selected by default). */
+  auditLog: IAuditEntry[];
 }
 
 export type ProductDoc = HydratedDocument<IProduct>;
@@ -78,6 +88,9 @@ const productSchema = new Schema<IProduct>(
     dimensions: { type: dimensionsSchema, default: () => ({}) },
     sku: { type: String, trim: true, maxlength: 64, default: null },
     tags: { type: [{ type: String, trim: true, lowercase: true }], default: [] },
+    archivedAt: { type: Date, default: null },
+    stockAlert: { type: String, enum: [...STOCK_ALERT_LEVELS, null], default: null },
+    auditLog: { type: [auditEntrySchema], default: [], select: false },
   },
   { timestamps: true, versionKey: false }
 );
