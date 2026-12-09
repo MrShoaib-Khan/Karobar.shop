@@ -1,0 +1,96 @@
+import { Schema, type HydratedDocument, type Types } from "mongoose";
+
+import { CHANNEL_TYPES, type ChannelType } from "@/constants/channels";
+
+import { addressSchema, defineModel, type IAddress, type Timestamps } from "./shared";
+
+export interface ICustomerChannelHandle {
+  channel: ChannelType;
+  /** WhatsApp wa_id or Instagram-scoped user id. */
+  handle: string;
+}
+
+export interface ICustomerStats {
+  ordersCount: number;
+  deliveredCount: number;
+  cancelledCount: number;
+  returnedCount: number;
+  refusedCount: number;
+  /** Integer PKR of delivered orders. */
+  totalSpent: number;
+  lastOrderAt?: Date | null;
+}
+
+export interface ICustomer extends Timestamps {
+  _id: Types.ObjectId;
+  sellerId: Types.ObjectId;
+  name: string;
+  /** E.164. Phase 4C encrypts this at rest (see lib/crypto); look customers up by `phoneHash`. */
+  phone?: string | null;
+  /** `hashPhone(phone)` — unique per seller when present. */
+  phoneHash?: string | null;
+  email?: string | null;
+  channelHandles: ICustomerChannelHandle[];
+  addresses: IAddress[];
+  notes?: string;
+  tags: string[];
+  /** 0 (safe) … 100 (high risk) — from cancellations, refusals, returns. */
+  riskScore: number;
+  riskFlags: string[];
+  isBlocked: boolean;
+  blockedReason?: string | null;
+  blockedAt?: Date | null;
+  stats: ICustomerStats;
+  anonymizedAt?: Date | null;
+}
+
+export type CustomerDoc = HydratedDocument<ICustomer>;
+
+const customerSchema = new Schema<ICustomer>(
+  {
+    sellerId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    phone: { type: String, trim: true, default: null },
+    phoneHash: { type: String, default: null },
+    email: { type: String, trim: true, lowercase: true, default: null },
+    channelHandles: {
+      type: [
+        new Schema<ICustomerChannelHandle>(
+          { channel: { type: String, enum: CHANNEL_TYPES, required: true }, handle: { type: String, required: true, trim: true } },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    addresses: { type: [addressSchema], default: [] },
+    notes: { type: String, trim: true, maxlength: 2000 },
+    tags: { type: [{ type: String, trim: true, lowercase: true }], default: [] },
+    riskScore: { type: Number, min: 0, max: 100, default: 0 },
+    riskFlags: { type: [String], default: [] },
+    isBlocked: { type: Boolean, default: false },
+    blockedReason: { type: String, trim: true, default: null },
+    blockedAt: { type: Date, default: null },
+    stats: {
+      ordersCount: { type: Number, default: 0 },
+      deliveredCount: { type: Number, default: 0 },
+      cancelledCount: { type: Number, default: 0 },
+      returnedCount: { type: Number, default: 0 },
+      refusedCount: { type: Number, default: 0 },
+      totalSpent: { type: Number, default: 0 },
+      lastOrderAt: { type: Date, default: null },
+    },
+    anonymizedAt: { type: Date, default: null },
+  },
+  { timestamps: true, versionKey: false }
+);
+
+customerSchema.index({ sellerId: 1, phoneHash: 1 }, { unique: true, partialFilterExpression: { phoneHash: { $type: "string" } } });
+customerSchema.index({ sellerId: 1, "channelHandles.channel": 1, "channelHandles.handle": 1 });
+customerSchema.index({ sellerId: 1, createdAt: -1 });
+customerSchema.index({ sellerId: 1, "stats.lastOrderAt": -1 });
+customerSchema.index({ sellerId: 1, isBlocked: 1 });
+customerSchema.index({ sellerId: 1, name: 1 });
+
+const Customer = defineModel<ICustomer>("Customer", customerSchema);
+export { Customer };
+export default Customer;

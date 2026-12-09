@@ -1,0 +1,58 @@
+import { Schema, type HydratedDocument, type Types } from "mongoose";
+
+import { REFUND_METHODS, REFUND_STATUSES, type RefundMethod, type RefundStatus } from "@/constants/payments";
+
+import { actorSchema, auditEntrySchema, defineModel, integerAmount, type IActor, type IAuditEntry, type Timestamps } from "./shared";
+
+export interface IRefund extends Timestamps {
+  _id: Types.ObjectId;
+  sellerId: Types.ObjectId;
+  orderId: Types.ObjectId;
+  customerId?: Types.ObjectId | null;
+  returnRequestId?: Types.ObjectId | null;
+  /** Integer PKR. */
+  amount: number;
+  method: RefundMethod;
+  status: RefundStatus;
+  /** Wallet / bank transaction reference entered by the seller. */
+  reference?: string | null;
+  /** Where the money goes. `accountNumber` should be stored encrypted (lib/crypto). */
+  destination?: { accountTitle?: string | null; accountNumber?: string | null; bankName?: string | null } | null;
+  reason?: string | null;
+  completedAt?: Date | null;
+  markedBy?: IActor | null;
+  ledgerEntryId?: Types.ObjectId | null;
+  auditLog: IAuditEntry[];
+}
+
+export type RefundDoc = HydratedDocument<IRefund>;
+
+const refundSchema = new Schema<IRefund>(
+  {
+    sellerId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    orderId: { type: Schema.Types.ObjectId, ref: "Order", required: true },
+    customerId: { type: Schema.Types.ObjectId, ref: "Customer", default: null },
+    returnRequestId: { type: Schema.Types.ObjectId, ref: "ReturnRequest", default: null },
+    amount: { type: Number, required: true, min: 1, validate: integerAmount },
+    method: { type: String, enum: REFUND_METHODS, required: true },
+    status: { type: String, enum: REFUND_STATUSES, default: "pending" },
+    reference: { type: String, trim: true, default: null },
+    destination: {
+      type: new Schema({ accountTitle: String, accountNumber: String, bankName: String }, { _id: false }),
+      default: null,
+    },
+    reason: { type: String, default: null },
+    completedAt: { type: Date, default: null },
+    markedBy: { type: actorSchema, default: null },
+    ledgerEntryId: { type: Schema.Types.ObjectId, ref: "LedgerEntry", default: null },
+    auditLog: { type: [auditEntrySchema], default: [] },
+  },
+  { timestamps: true, versionKey: false }
+);
+
+refundSchema.index({ sellerId: 1, status: 1, createdAt: -1 });
+refundSchema.index({ sellerId: 1, orderId: 1 });
+
+const Refund = defineModel<IRefund>("Refund", refundSchema);
+export { Refund };
+export default Refund;

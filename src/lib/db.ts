@@ -1,11 +1,5 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI;
-
-if (!MONGODB_URI) {
-  throw new Error("MONGODB_URI is missing in .env.local");
-}
-
 interface MongooseCache {
   conn: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
@@ -15,20 +9,30 @@ declare global {
   var mongooseCache: MongooseCache | undefined;
 }
 
-const cached = global.mongooseCache ?? {
-  conn: null,
-  promise: null,
-};
+function getCache(): MongooseCache {
+  if (!globalThis.mongooseCache) {
+    globalThis.mongooseCache = { conn: null, promise: null };
+  }
+  return globalThis.mongooseCache;
+}
 
-global.mongooseCache = cached;
-
+/**
+ * Connects to MongoDB once per process and reuses the connection.
+ * Reads MONGODB_URI lazily so importing this module never throws (e.g. during `next build`).
+ */
 const connectDB = async (): Promise<typeof mongoose> => {
-  if (cached.conn) {
+  const cached = getCache();
+
+  if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;
   }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI);
+    const uri = process.env.MONGODB_URI;
+    if (!uri) {
+      throw new Error("MONGODB_URI is not set. Add it to .env.local (or run `npm run dev:memory`).");
+    }
+    cached.promise = mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
   }
 
   try {
@@ -41,4 +45,13 @@ const connectDB = async (): Promise<typeof mongoose> => {
   return cached.conn;
 };
 
+/** Closes the cached connection (tests and scripts). */
+export async function disconnectDB(): Promise<void> {
+  const cached = getCache();
+  cached.conn = null;
+  cached.promise = null;
+  await mongoose.disconnect();
+}
+
+export { connectDB };
 export default connectDB;
