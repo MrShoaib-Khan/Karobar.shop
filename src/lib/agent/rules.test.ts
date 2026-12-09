@@ -73,7 +73,10 @@ describe("price guard", () => {
   it("allows tool amounts and quantity multiples, flags the rest", () => {
     const allowed = new Set([3000, 200]);
     expect(checkAmounts("Rs 3,000 each, 2 for Rs 6,000 + delivery Rs 200", allowed).ok).toBe(true);
+    expect(checkAmounts("2 suits Rs 6,000 + Rs 200 delivery = Rs 6,200", allowed).ok).toBe(true);
     expect(checkAmounts("It's Rs 2,999", allowed)).toMatchObject({ ok: false, unknown: [2999] });
+    // Stock counts in tool output don't make near-miss prices pass.
+    expect(checkAmounts("Rs 3,012", new Set([3000, 12])).ok).toBe(false);
   });
 });
 

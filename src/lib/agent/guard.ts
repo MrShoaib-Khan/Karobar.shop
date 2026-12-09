@@ -57,18 +57,20 @@ export interface GuardResult {
 }
 
 /**
- * Checks the reply's amounts against the allowed set. Multiples of an allowed price up to 10
- * (quantity × unit price) are accepted too.
+ * Checks the reply's amounts against the allowed set. Also accepted: quantity × an allowed price
+ * (up to 10) and that plus one other allowed amount (e.g. 2 × Rs 3,800 + Rs 200 delivery).
  */
 export function checkAmounts(reply: string, allowed: Set<number>): GuardResult {
   const amounts = extractRupeeAmounts(reply);
-  const unknown = amounts.filter((n) => {
-    if (n === 0 || allowed.has(n)) return false;
-    for (const a of allowed) {
-      if (a <= 0) continue;
-      for (let q = 2; q <= 10; q++) if (a * q === n) return false;
-    }
-    return true;
-  });
+  // Tool outputs also hold stock counts and quantities; only rupee-sized values (≥ Rs 50) combine.
+  const base = [...allowed].filter((a) => a >= 50);
+  const multiples = new Set<number>();
+  for (const a of base) for (let q = 1; q <= 10; q++) multiples.add(a * q);
+  const ok = (n: number) => {
+    if (n === 0 || allowed.has(n) || multiples.has(n)) return true;
+    for (const b of base) if (multiples.has(n - b)) return true;
+    return false;
+  };
+  const unknown = amounts.filter((n) => !ok(n));
   return { ok: unknown.length === 0, amounts, unknown: [...new Set(unknown)] };
 }
