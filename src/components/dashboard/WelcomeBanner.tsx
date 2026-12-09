@@ -2,6 +2,8 @@
 "use client";
 
 import Link from "next/link";
+
+import { useMe } from "@/hooks/useMe";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -14,6 +16,8 @@ import {
 } from "lucide-react";
 
 export default function WelcomeBanner() {
+  const { data } = useMe();
+  const firstName = data?.user.fullName.split(" ")[0];
   return (
     <section className="group relative isolate min-h-[185px] overflow-hidden rounded-[22px] border border-emerald-100 bg-gradient-to-r from-[#d9f8e9] via-[#e8fbf2] to-[#baf2d8] shadow-sm">
 
@@ -49,7 +53,7 @@ export default function WelcomeBanner() {
           </div>
 
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[32px]">
-            Welcome back, Shoaib!
+            Welcome back{firstName ? `, ${firstName}` : ""}!
           </h1>
 
           <p className="mt-2 max-w-[440px] text-sm leading-relaxed text-slate-700 sm:text-[15px]">
