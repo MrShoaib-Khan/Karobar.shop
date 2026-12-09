@@ -51,6 +51,7 @@ Without any AI key the app uses a deterministic demo model, so everything still 
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
 | `node scripts/screenshot.mjs <url> <out.png> [w] [h] [--as email] [--impersonate email]` | Headless-Chrome screenshot, optionally signed in (dev login) |
+| `scripts/e2e/` | End-to-end checks against a server on an in-memory DB: `restart-dev.sh` (starts it; `NEXT_MODE=start` serves the last build), `seed-demo-data.mjs` (realistic demo data), `api-journey.mjs` (HTTP walk-through of the seller workflow), `ui-tour.mjs` / `ui-flows.mjs` (headless-Chrome screenshots at 390/360/1440 and clicked-through journeys) |
 
 ## Project layout
 
