@@ -19,7 +19,7 @@ import {
   type OrderStatus,
 } from "@/constants/orders";
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/constants/payments";
-import { HttpError, badRequest, escapeRegex, notFound, paginated, toObjectId, type FieldErrors } from "@/lib/api";
+import { HttpError, badRequest, notFound, paginated, toObjectId, type FieldErrors } from "@/lib/api";
 import { auditEntry, diffChanges, type Actor, type AuditChange } from "@/lib/audit";
 import { randomToken } from "@/lib/crypto";
 import { connectDB } from "@/lib/db";
@@ -505,7 +505,9 @@ export async function updateOrder(sellerId: Oid, orderId: string, input: UpdateO
 
     if (data.shippingAddress) set.shippingAddress = data.shippingAddress;
     if (data.paymentMethod) set.paymentMethod = data.paymentMethod;
-    if (data.customerNote !== undefined) set.customerNote = data.customerNote || undefined;
+    const unset: Record<string, 1> = {};
+    if (data.customerNote) set.customerNote = data.customerNote;
+    else if (data.customerNote !== undefined) unset.customerNote = 1;
 
     const shippingFee = data.shippingFee ?? order.shippingFee ?? 0;
     const discount = data.discount ?? order.discount ?? 0;
@@ -539,7 +541,7 @@ export async function updateOrder(sellerId: Oid, orderId: string, input: UpdateO
 
     const res = await Order.updateOne(
       { _id: order._id, sellerId: oid(sellerId), status: order.status, pickedUpAt: null },
-      { $set: set, $push: { auditLog: audit(actor, "order.updated", changes) } },
+      { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}), $push: { auditLog: audit(actor, "order.updated", changes) } },
       { session, runValidators: true }
     );
     if (!res.matchedCount) throw new HttpError(409, "This order was just changed. Refresh and try again.", { code: ORDER_ERROR_CODES.ORDER_CHANGED });
