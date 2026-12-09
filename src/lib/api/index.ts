@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError, type z } from "zod";
 
@@ -101,6 +102,8 @@ export function withApi<P = Record<string, string | string[]>>(
     try {
       return await handler(req, ctx);
     } catch (error) {
+      // Let Next.js handle its own control-flow errors (dynamic bail-out, redirect(), notFound()).
+      unstable_rethrow(error);
       return errorToResponse(error);
     }
   };
