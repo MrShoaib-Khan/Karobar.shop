@@ -4,25 +4,31 @@
  *  - every `[id]` route answers 404 when another seller passes ids they don't own, and the owner's
  *    data is unchanged afterwards;
  *  - a plain seller gets 403 from every admin route.
- * A new route file is picked up automatically; a new `[id]` route must be added to ID_BODIES.
+ * A new route file is picked up automatically. A new `[param]` route needs a valid body in a
+ * `src/test/route-guards/<module>.guard.ts` file (see registry.ts) — no shared list to edit.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { saveFile } from "@/lib/storage";
-import { Category } from "@/models/Category";
-import { Customer } from "@/models/Customer";
-import { Order } from "@/models/Order";
-import { Product } from "@/models/Product";
-import { createOrder } from "@/services/orders";
-import { makeProduct, orderInput, sellerActor } from "@/services/orders/test-fixtures";
 import { callRoute, createTestSeller, makeRequest } from "@/test/helpers";
+import { METHODS, type GuardFixture, type GuardModule, type Method } from "@/test/route-guards/registry";
+
+const GUARD_MODULES: GuardModule[] = Object.values(
+  import.meta.glob<{ default: GuardModule }>("../route-guards/*.guard.ts", { eager: true }),
+).map((m) => m.default);
+const BODIES = Object.assign({}, ...GUARD_MODULES.map((m) => m.bodies)) as GuardModule["bodies"];
+const NOT_ID_ROUTES = Object.assign({}, ...GUARD_MODULES.map((m) => m.notIdRoutes ?? {})) as Record<string, string>;
+
+/** Creates every module's owner data; fixtures keyed by route prefix. */
+async function setupAll(sellerId: Parameters<GuardModule["setup"]>[0]): Promise<Record<string, GuardFixture>> {
+  const all: Record<string, GuardFixture> = {};
+  for (const m of GUARD_MODULES) Object.assign(all, await m.setup(sellerId));
+  return all;
+}
 
 const API_DIR = path.resolve(__dirname, "../../app/(backend)/api");
-const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
-type Method = (typeof METHODS)[number];
 
 interface RouteFile {
   /** e.g. "products/[id]/images" */
@@ -64,30 +70,6 @@ function urlFor(route: string, ids: Record<string, string>) {
   return { url, params };
 }
 
-function pngForm() {
-  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-  const form = new FormData();
-  form.append("file", new File([png], "x.png", { type: "image/png" }));
-  return form;
-}
-
-/** A valid request body for each `[id]` route + method, so a 404 can't hide behind a 400. */
-const ID_BODIES: Record<string, Partial<Record<Method, () => { body?: unknown; formData?: FormData }>>> = {
-  "categories/[id]": { GET: () => ({}), PATCH: () => ({ body: { name: "Renamed" } }), DELETE: () => ({}) },
-  "customers/[id]": { GET: () => ({}), PATCH: () => ({ body: { name: "Hacked Name" } }) },
-  "customers/[id]/block": { POST: () => ({ body: { blocked: true, reason: "nope" } }) },
-  "orders/[id]": { GET: () => ({}), PATCH: () => ({ body: { shippingFee: 1 } }) },
-  "orders/[id]/audit": { GET: () => ({}) },
-  "orders/[id]/cancel": { POST: () => ({ body: {} }) },
-  "orders/[id]/notes": { GET: () => ({}), POST: () => ({ body: { text: "hi" } }) },
-  "orders/[id]/status": { POST: () => ({ body: { to: "confirmed" } }) },
-  "products/[id]": { GET: () => ({}), PATCH: () => ({ body: { price: 1 } }), DELETE: () => ({}) },
-  "products/[id]/images": { POST: () => ({ formData: pngForm() }), PATCH: () => ({ body: { imageIds: [] } }) },
-  "products/[id]/images/[imageId]": { DELETE: () => ({}) },
-  "products/[id]/stock": { POST: () => ({ body: { mode: "set", quantity: 0 } }) },
-  // Not seller-owned ids: files are served by visibility, invites by token.
-};
-
 describe("route guards", () => {
   it("found the seller routes", () => {
     expect(sellerRoutes.length).toBeGreaterThan(25);
@@ -122,57 +104,31 @@ describe("route guards", () => {
   it("another seller's ids → 404 on every [id] route, and nothing changes", async () => {
     const owner = await createTestSeller();
     const intruder = await createTestSeller();
-    const sellerId = owner.user._id;
-    const product = await makeProduct(sellerId, { name: "Owner's shawl", stockQuantity: 7 });
-    const img = await saveFile(Buffer.from("x"), { filename: "a.png", contentType: "image/png", sellerId, visibility: "public" });
-    await Product.updateOne({ _id: product._id }, { $push: { images: img.id } });
-    const category = await Category.create({ sellerId, name: "Owner cat", slug: "owner-cat" });
-    const order = await createOrder(sellerId, orderInput([{ productId: product._id.toString(), quantity: 1 }]), sellerActor(sellerId));
-    const customer = await Customer.findOne({ sellerId }).lean();
-
-    const idFor = (route: string) => {
-      const first = route.split("/")[0];
-      const map: Record<string, string> = { products: product._id.toString(), orders: order.id, customers: customer!._id.toString(), categories: category._id.toString() };
-      return { id: map[first], imageId: img.id.toString() };
-    };
+    const fixtures = await setupAll(owner.user._id);
 
     const failures: string[] = [];
     const missing: string[] = [];
-    for (const r of sellerRoutes.filter((x) => x.route.includes("["))) {
+    for (const r of sellerRoutes.filter((x) => x.route.includes("[") && !(x.route in NOT_ID_ROUTES))) {
       for (const [method, handler] of await handlers(r)) {
-        const make = ID_BODIES[r.route]?.[method];
-        if (!make) {
+        const make = BODIES[r.route]?.[method as Method];
+        const fixture = fixtures[r.route.split("/")[0]];
+        if (!make || !fixture) {
           missing.push(`${method} ${r.route}`);
           continue;
         }
-        const { url, params } = urlFor(r.route, idFor(r.route));
+        const { url, params } = urlFor(r.route, fixture.params);
         const res = await callRoute(handler, makeRequest(url, { method, cookie: intruder.cookie, ...make() }), params);
         if (res.status !== 404) failures.push(`${method} ${url} → ${res.status} ${JSON.stringify(res.body).slice(0, 120)}`);
       }
     }
-    expect(missing, "add a valid body for these [id] routes to ID_BODIES").toEqual([]);
+    expect(missing, "add these [param] routes to a src/test/route-guards/<module>.guard.ts file").toEqual([]);
     expect(failures).toEqual([]);
-
-    const p = await Product.findById(product._id).lean();
-    expect(p).toMatchObject({ name: "Owner's shawl", stockQuantity: 6, price: 3000 });
-    expect(p!.images).toHaveLength(1);
-    expect(await Category.findById(category._id).lean()).toMatchObject({ name: "Owner cat" });
-    const o = await Order.findById(order.id).lean();
-    expect(o).toMatchObject({ status: "pending", shippingFee: 0 });
-    expect(o!.notes).toHaveLength(0);
-    const c = await Customer.findById(customer!._id).lean();
-    expect(c!.isBlocked).toBe(false);
+    for (const f of Object.values(fixtures)) await f.verifyUnchanged?.();
   });
 
   it("no GET response leaks _id, passwords, hashes or encrypted fields", async () => {
     const owner = await createTestSeller();
-    const sellerId = owner.user._id;
-    const product = await makeProduct(sellerId, { name: "Leak check", stockQuantity: 3 });
-    const order = await createOrder(sellerId, orderInput([{ productId: product._id.toString(), quantity: 1 }], { note: "first" }), sellerActor(sellerId));
-    const customer = await Customer.findOne({ sellerId }).lean();
-    const category = await Category.create({ sellerId, name: "Leak cat", slug: "leak-cat" });
-    const ids = { products: product._id.toString(), orders: order.id, customers: customer!._id.toString(), categories: category._id.toString() };
-
+    const fixtures = await setupAll(owner.user._id);
     const BAD = /^(_id|__v|password|.*[hH]ash|encrypted.*|.*Encrypted|iv|authTag|publicToken)$/;
     const leaks = (v: unknown, at: string, out: string[]) => {
       if (Array.isArray(v)) v.forEach((x, i) => leaks(x, `${at}[${i}]`, out));
@@ -189,7 +145,8 @@ describe("route guards", () => {
     for (const r of [...sellerRoutes, ROUTES.find((x) => x.route === "me")!]) {
       const mod = (await import(/* @vite-ignore */ r.file)) as { GET?: Handler };
       if (!mod.GET || r.route.includes("[imageId]")) continue;
-      const { url, params } = urlFor(r.route, { id: ids[r.route.split("/")[0] as keyof typeof ids] ?? "" });
+      if (r.route in NOT_ID_ROUTES) continue;
+      const { url, params } = urlFor(r.route, fixtures[r.route.split("/")[0]]?.params ?? { id: "" });
       const res = await callRoute(mod.GET, makeRequest(url, { cookie: owner.cookie }), params);
       if (res.status !== 200) continue;
       checked++;
