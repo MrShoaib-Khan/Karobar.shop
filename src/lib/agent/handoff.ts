@@ -65,13 +65,16 @@ const CONFUSION = [
   "سمجھ نہیں", "کیا مطلب",
 ];
 
-/** Which rule (if any) hands this message to the seller. Seller keywords win. */
+/**
+ * Which rule (if any) hands this message to the seller. The built-in rules are checked first so the
+ * inbox can say why ("Customer asked for a person") even when a default keyword like "insaan" matches too.
+ */
 export function detectHandoff(text: string, keywords: string[] = []): HandoffReason | null {
   const t = norm(text);
-  if (keywords.some((k) => containsPhrase(t, k))) return "keyword";
   if (ABUSE.some((k) => containsPhrase(t, k))) return "abuse";
   if (COMPLAINT.some((k) => containsPhrase(t, k))) return "complaint";
   if (HUMAN_REQUEST.some((k) => containsPhrase(t, k))) return "human_request";
+  if (keywords.some((k) => containsPhrase(t, k))) return "keyword";
   return null;
 }
 

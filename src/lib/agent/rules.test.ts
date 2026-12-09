@@ -89,6 +89,9 @@ describe("handoff rules", () => {
     expect(detectHandoff("I want to file a complaint")).toBe("complaint");
     expect(detectHandoff("you idiot")).toBe("abuse");
     expect(detectHandoff("is this lawn suit available?", ["manager"])).toBeNull();
+    // A default keyword ("insaan") doesn't hide the clearer reason.
+    expect(detectHandoff("mujhe insaan se baat karni hai", ["human", "insaan", "complaint"])).toBe("human_request");
+    expect(detectHandoff("mujhe complaint karni hai", ["complaint"])).toBe("complaint");
     expect(detectHandoff("what is your refund policy?")).toBeNull();
   });
 
