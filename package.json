@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:memory": "node scripts/db-memory.mjs --seed",
+    "dev:memory": "node scripts/dev-memory.mjs",
+    "screenshot": "node scripts/screenshot.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.136",
