@@ -1,7 +1,18 @@
-import { Inbox } from "lucide-react";
+import { Suspense } from "react";
 
-import ComingSoon from "@/components/dashboard/ComingSoon";
+import InboxView from "@/components/inbox/InboxView";
+import { Card, SkeletonList } from "@/components/ui";
 
 export default function InboxPage() {
-  return <ComingSoon title="Inbox" description="All customer chats in one place." icon={Inbox} what="Read and reply to WhatsApp and Instagram messages, and take over from the AI agent when needed." />;
+  return (
+    <Suspense
+      fallback={
+        <Card>
+          <SkeletonList rows={6} />
+        </Card>
+      }
+    >
+      <InboxView />
+    </Suspense>
+  );
 }
