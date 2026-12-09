@@ -256,7 +256,7 @@ export async function askStoreAssistant(sellerId: Oid, raw: AssistantQuestionInp
       messages,
       tools: assistantTools(seller, now, log),
       stopWhen: isStepCount(5),
-      maxOutputTokens: 600,
+      maxOutputTokens: 2048,
       maxRetries: 1,
       abortSignal: AbortSignal.timeout(40_000),
     });

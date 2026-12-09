@@ -561,6 +561,11 @@ export function buildAgentTools(ctx: AgentToolContext) {
         if (orderNumber && /\d/.test(orderNumber)) {
           const order = await getOrderByNumber(sellerId, orderNumber);
           if (!order) return { ok: false, code: "ORDER_NOT_FOUND", message: `No order ${orderNumber} found. Ask the customer to check the number (it looks like KRB-1001).` };
+          // Someone else's order (different WhatsApp number): status only, no items or amounts.
+          if (handlePhone && order.customer.phone && order.customer.phone !== handlePhone) {
+            const full = orderForAgent(order);
+            return { ok: true, orders: [{ orderNumber: full.orderNumber, status: full.status, statusLabel: full.statusLabel, statusText: full.statusText, items: "", total: 0, trackingText: full.trackingText }], note: "This order was placed from another number: share the status only." };
+          }
           return { ok: true, orders: [orderForAgent(order)] };
         }
         const lookupPhone = normalizePhone(phone) ?? handlePhone;

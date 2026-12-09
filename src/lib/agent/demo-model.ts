@@ -117,7 +117,7 @@ function afterTool(toolName: string, value: unknown, lang: Lang): LanguageModelV
     case "getOrderStatus": {
       const orders = (v.orders as OrderLite[] | undefined) ?? [];
       if (!orders.length) return text(String(v.message ?? L(lang, "I couldn't find your order. Please send the order number (like KRB-1001).", "Aap ka order nahi mila. Order number bhej dein (jaise KRB-1001).", "آپ کا آرڈر نہیں ملا۔ آرڈر نمبر بھیج دیں (جیسے KRB-1001)۔")));
-      return text(orders.map((o) => `${o.orderNumber}: ${o.statusText}${o.trackingText ? ` (${o.trackingText})` : ""} — ${o.items}, ${formatRs(o.total)}`).join("\n"));
+      return text(orders.map((o) => `${o.orderNumber}: ${o.statusText}${o.trackingText ? ` (${o.trackingText})` : ""}${o.items ? ` — ${o.items}, ${formatRs(o.total)}` : ""}`).join("\n"));
     }
     case "createOrder": {
       if (v.ok) {

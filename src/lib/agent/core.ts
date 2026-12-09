@@ -244,7 +244,7 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<ProcessInboun
       messages,
       tools,
       stopWhen: isStepCount(MAX_STEPS),
-      maxOutputTokens: 800,
+      maxOutputTokens: 2048,
       maxRetries: 1,
       toolCallConcurrency: 1,
       abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),

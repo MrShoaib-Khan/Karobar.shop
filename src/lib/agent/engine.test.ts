@@ -103,9 +103,12 @@ describe("processInboundMessage — rules before the model", () => {
     expect(res).toMatchObject({ replies: [], handoff: true, handoffReason: "agent_disabled" });
   });
 
-  it("goes silent over the spam limit and hands off only once", async () => {
+  it("goes silent over the spam limit and hands off only once", { timeout: 90_000 }, async () => {
     const sellerId = await seller(ALL_DAY, { spamLimits: { perMinute: 3, perDay: 100 } });
     const conv = await conversation(sellerId, { agentState: { greeted: true } });
+    // Counters use fixed one-minute windows: don't start right before a window ends.
+    const intoMinute = Date.now() % 60_000;
+    if (intoMinute > 45_000) await new Promise((r) => setTimeout(r, 60_000 - intoMinute + 50));
     for (let i = 0; i < 3; i++) expect((await chat(conv, `hello ${i}`)).handoff).toBe(false);
     const over = await chat(conv, "hello again");
     expect(over).toMatchObject({ replies: [], handoff: true, handoffReason: "spam_limit" });
@@ -375,6 +378,15 @@ describe("processInboundMessage — tools", () => {
     const ig = await conversation(sellerId, { channelType: "instagram", customerHandle: "ig_123", agentState: { greeted: true } });
     const byNumber = await chat(ig, "KRB-1001 ka status kya hai");
     expect(texts(byNumber)).toContain("KRB-1001: Shipped");
+    expect(texts(byNumber)).toContain("Rs 1,800");
+
+    // From a different WhatsApp number: status only, no items or amounts.
+    const stranger = await conversation(sellerId, { customerHandle: "+923459876543", agentState: { greeted: true } });
+    const other = await chat(stranger, "KRB-1001 ka status?");
+    expect(texts(other)).toContain("KRB-1001: Shipped");
+    expect(texts(other)).not.toContain("Kids kurta");
+    expect(texts(other)).not.toContain("Rs");
+
     const missing = await chat(ig, "where is my order KRB-1999");
     expect(texts(missing)).toContain("No order KRB-1999 found");
   });
