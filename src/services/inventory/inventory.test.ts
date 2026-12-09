@@ -69,7 +69,7 @@ describe("inventory", () => {
     const actor = sellerActor(user._id);
     const ctx = { sellerId: user._id, actor };
     const p = await makeProduct(user._id, { name: "Chiffon dupatta", stockQuantity: 6, lowStockThreshold: 5 });
-    const count = (type: string) => Notification.countDocuments({ sellerId: user._id, type });
+    const count = (type: "low_stock" | "out_of_stock") => Notification.countDocuments({ sellerId: user._id, type });
 
     // An order takes it below the threshold → one low-stock alert.
     const order = await createOrder(user._id, orderInput([{ productId: p._id.toString(), quantity: 2 }]), actor); // 4 left
