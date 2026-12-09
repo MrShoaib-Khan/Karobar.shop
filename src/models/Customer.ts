@@ -25,7 +25,7 @@ export interface ICustomer extends Timestamps {
   _id: Types.ObjectId;
   sellerId: Types.ObjectId;
   name: string;
-  /** E.164. Phase 4C encrypts this at rest (see lib/crypto); look customers up by `phoneHash`. */
+  /** E.164, encrypted at rest (`encrypt` from lib/crypto); look customers up by `phoneHash`. */
   phone?: string | null;
   /** `hashPhone(phone)` — unique per seller when present. */
   phoneHash?: string | null;
@@ -46,6 +46,19 @@ export interface ICustomer extends Timestamps {
 
 export type CustomerDoc = HydratedDocument<ICustomer>;
 
+/** Address lines that hold personal data; stored encrypted (`encrypt` from lib/crypto). */
+export const ENCRYPTED_ADDRESS_FIELDS = ["line1", "line2", "landmark"] as const;
+
+/**
+ * Same shape as the shared address schema, but the encrypted lines may be longer than the
+ * plaintext limit (ciphertext ≈ 4/3 × UTF-8 bytes + 45 chars). Plaintext limits are enforced by
+ * `src/validators/customers.ts` before encryption.
+ */
+const storedAddressSchema = addressSchema.clone();
+storedAddressSchema.path("line1", { type: String, required: true, trim: true, maxlength: 2000 });
+storedAddressSchema.path("line2", { type: String, trim: true, maxlength: 2000 });
+storedAddressSchema.path("landmark", { type: String, trim: true, maxlength: 2000 });
+
 const customerSchema = new Schema<ICustomer>(
   {
     sellerId: { type: Schema.Types.ObjectId, ref: "User", required: true },
@@ -62,7 +75,7 @@ const customerSchema = new Schema<ICustomer>(
       ],
       default: [],
     },
-    addresses: { type: [addressSchema], default: [] },
+    addresses: { type: [storedAddressSchema], default: [] },
     notes: { type: String, trim: true, maxlength: 2000 },
     tags: { type: [{ type: String, trim: true, lowercase: true }], default: [] },
     riskScore: { type: Number, min: 0, max: 100, default: 0 },

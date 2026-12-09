@@ -1,72 +1,131 @@
+/**
+ * Order payloads returned by `/api/orders/*` and by the order service (`src/services/orders`).
+ * Ids are strings, dates are ISO strings, money is integer PKR.
+ */
+import type { OrderChannel } from "@/constants/channels";
+import type { OrderStatus } from "@/constants/orders";
+import type { PaymentMethod, PaymentStatus } from "@/constants/payments";
+import type { ActorType } from "@/constants/users";
 
-export type OrderStatus =
-  | "Pending"
-  | "Confirmed"
-  | "Processing"
-  | "Ready to Ship"
-  | "Shipped"
-  | "Delivered"
-  | "Cancelled"
-  | "Returned";
+export type { OrderChannel, OrderStatus, PaymentMethod, PaymentStatus };
 
-export type PaymentMethod = "COD" | "Bank Transfer" | "Online";
+export interface ActorDTO {
+  type: ActorType;
+  id: string | null;
+  name?: string;
+}
 
-export type PaymentStatus =
-  | "Pending"
-  | "Paid"
-  | "Failed"
-  | "Refunded";
+export interface VariantSelectionDTO {
+  name: string;
+  option: string;
+}
 
-export type ShippingStatus =
-  | "Not Booked"
-  | "Booked"
-  | "Picked Up"
-  | "In Transit"
-  | "Out for Delivery"
-  | "Delivered"
-  | "Returned";
-
-export interface OrderItem {
+export interface OrderItemDTO {
   id: string;
   productId: string;
   name: string;
-  image: string;
-  sku: string;
+  sku: string | null;
+  imageUrl: string | null;
+  variantSelection: VariantSelectionDTO[];
+  /** Integer PKR incl. variant modifiers. */
+  unitPrice: number;
   quantity: number;
-  price: number;
+  lineTotal: number;
 }
 
-export interface Order {
+export interface AddressDTO {
+  label?: string;
+  name?: string;
+  phone?: string;
+  line1: string;
+  line2?: string;
+  area?: string;
+  city: string;
+  province?: string;
+  postalCode?: string;
+  landmark?: string;
+}
+
+export interface StatusHistoryDTO {
+  status: OrderStatus;
+  at: string;
+  by: ActorDTO;
+  note?: string;
+}
+
+export interface OrderNoteDTO {
+  id: string;
+  text: string;
+  at: string;
+  by: ActorDTO;
+}
+
+export interface AuditEntryDTO {
+  at: string;
+  actor: ActorDTO;
+  action: string;
+  changes?: Record<string, { from?: unknown; to?: unknown }>;
+  note?: string;
+}
+
+/** Row in the orders list. */
+export interface OrderSummaryDTO {
   id: string;
   orderNumber: string;
-
-  customer: {
-    name: string;
-    email: string;
-    phone: string;
-    address: string;
-    city: string;
-    province: string;
-  };
-
-  items: OrderItem[];
-
-  subtotal: number;
-  shippingCost: number;
-  discount: number;
+  customer: { id: string; name: string; phone: string | null };
+  city: string;
+  itemsCount: number;
   total: number;
-
+  channel: OrderChannel;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
-
   status: OrderStatus;
-  shippingStatus: ShippingStatus;
-
-  courier: string;
-  trackingNumber: string;
-
-  notes: string;
-
+  confirmBy: string | null;
   createdAt: string;
+}
+
+/** Full order (detail page, service return value). */
+export interface OrderDTO extends Omit<OrderSummaryDTO, "customer" | "city" | "itemsCount"> {
+  customer: { id: string; name: string; phone: string | null; email: string | null };
+  items: OrderItemDTO[];
+  subtotal: number;
+  shippingFee: number;
+  discount: number;
+  codFee: number;
+  currency: string;
+  amountPaid: number;
+  amountRefunded: number;
+  shippingAddress: AddressDTO;
+  customerNote: string | null;
+  notes: OrderNoteDTO[];
+  statusHistory: StatusHistoryDTO[];
+  courier: string | null;
+  trackingNumber: string | null;
+  confirmedAt: string | null;
+  pickedUpAt: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  returnInitiatedAt: string | null;
+  returnedAt: string | null;
+  conversationId: string | null;
+  createdBy: ActorDTO;
   updatedAt: string;
+  /** Status moves allowed from the current status. */
+  allowedTransitions: OrderStatus[];
+  /** True until the courier picks the parcel up: edit and free cancellation are possible. */
+  editable: boolean;
+}
+
+/** Counts per status for the list tabs (`all` = every status), with the same non-status filters applied. */
+export type OrderStatusCounts = Record<OrderStatus | "all", number>;
+
+export interface OrderListDTO {
+  items: OrderSummaryDTO[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  counts: OrderStatusCounts;
 }
