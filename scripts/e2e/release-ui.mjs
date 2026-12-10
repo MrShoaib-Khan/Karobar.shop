@@ -9,9 +9,9 @@
  *   BASE_URL=http://localhost:3120 node scripts/e2e/release-ui.mjs <outDir> [filter] [sizes=390,360,1440]
  *
  * A brand-new seller is signed up on the fly for the empty states (dev server: the OTP code comes
- * back in the response). Never point it at a real database.
+ * back in the response; production build: pass SERVER_LOG so it is read from the console SMS log). Never point it at a real database.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { launchBrowser } from "./cdp.mjs";
@@ -47,8 +47,15 @@ const sellerId = sellers.find((s) => s.businessName?.includes("Ayesha"))?.id ?? 
 const fresh = new Client("fresh", { "x-forwarded-for": `10.7.${Math.floor(Math.random() * 200)}.9` });
 const freshPhone = `0312${rnd()}`;
 const otp = await fresh.post("/api/auth/otp/request", { phone: freshPhone, purpose: "signup" });
+// Dev servers return the code; production builds log it (console SMS) in SERVER_LOG.
+let code = otp.data?.devCode;
+if (!code && process.env.SERVER_LOG) {
+  await new Promise((r) => setTimeout(r, 500));
+  const e164 = `+92${freshPhone.slice(1)}`;
+  code = readFileSync(process.env.SERVER_LOG, "utf8").split("\n").filter((l) => l.includes(`[sms:console] to ${e164}`)).at(-1)?.match(/\b(\d{6})\b/)?.[1];
+}
 const freshEmail = `new${rnd()}@example.com`;
-await fresh.post("/api/auth/otp/verify", { purpose: "signup", phone: freshPhone, code: otp.data?.devCode, fullName: "Naya Seller", businessName: "Naya Store", email: freshEmail, password: "Demo1234" });
+await fresh.post("/api/auth/otp/verify", { purpose: "signup", phone: freshPhone, code, fullName: "Naya Seller", businessName: "Naya Store", email: freshEmail, password: "Demo1234" });
 
 const SELLER = [
   ["home", "/dashboard"],
