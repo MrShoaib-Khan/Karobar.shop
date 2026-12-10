@@ -99,6 +99,18 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "claim.opened": "Courier claim opened",
   "claim.reimbursed": "Courier claim reimbursed",
   "claim.rejected": "Courier claim rejected",
+  "claim.filed": "Claim filed with the courier",
+  // Phase 3A / 3B — courier and payments
+  "order.shipment_booked": "Courier booked",
+  "order.shipment_cancelled": "Courier booking cancelled",
+  "payment.recorded": "Payment recorded",
+  "payment.verified": "Payment checked",
+  "payment.rejected": "Payment rejected",
+  "payment.failed": "Online payment failed",
+  "payment.checkout_started": "Customer started paying online",
+  "return.completed": "Return completed",
+  "return.info_requested": "Asked the customer for details",
+  "return.info_answered": "Customer replied",
 };
 
 export const AUDIT_FIELD_LABELS: Record<string, string> = {
@@ -114,6 +126,8 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   customerNote: "Customer note",
   amountRefunded: "Refunded",
   paymentStatus: "Payment status",
+  courier: "Courier",
+  trackingNumber: "Tracking number",
 };
 
 const DONE_TEXT: Partial<Record<OrderStatus, string>> = {

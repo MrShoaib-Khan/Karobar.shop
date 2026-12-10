@@ -4,6 +4,8 @@ import { ArrowRight, History } from "lucide-react";
 import { useState } from "react";
 
 import { Button, ErrorState, SkeletonText } from "@/components/ui";
+import { STATUS_STYLES } from "@/components/ui/Badge";
+import { COURIER_INFO, courierName, type Courier } from "@/constants/couriers";
 import { ORDER_STATUS_LABELS, isOrderStatus } from "@/constants/orders";
 import { formatDateTime, formatRs } from "@/services/orders/format";
 import type { AuditEntryDTO } from "@/types/order";
@@ -17,6 +19,8 @@ function show(field: string, value: unknown): string {
   if (value === undefined || value === null || value === "") return "—";
   if (MONEY_FIELDS.has(field) && typeof value === "number") return formatRs(value);
   if (field === "status" && isOrderStatus(value)) return ORDER_STATUS_LABELS[value];
+  if (field === "courier" && typeof value === "string" && value in COURIER_INFO) return courierName(value as Courier);
+  if (field === "paymentStatus" && typeof value === "string") return STATUS_STYLES[value]?.label ?? value;
   return String(value);
 }
 

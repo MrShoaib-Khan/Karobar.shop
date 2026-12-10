@@ -195,7 +195,6 @@ function OrderView({ order }: { order: OrderDTO }) {
     );
   };
 
-  const finalStatus = order.status === "cancelled" || order.status === "returned";
   const courierLabel = order.courier ? courierName(order.courier as Courier) : null;
 
   return (
@@ -247,7 +246,7 @@ function OrderView({ order }: { order: OrderDTO }) {
             <span className="font-semibold text-slate-900">The customer is sending items back.</span> When they arrive, open the return below and press “Item received”.
           </Notice>
         )}
-        {!editable && !finalStatus && !courierLive && !customerReturn && (
+        {order.status === "shipped" && !courierLive && (
           <Notice icon={Lock}>
             <span className="font-semibold text-slate-900">Editing is locked.</span> The parcel has left — no changes possible.
           </Notice>
@@ -471,7 +470,7 @@ function FailedDeliveryCallout({ shipment }: { shipment: ShipmentDTO }) {
       <div className="flex items-start gap-3 text-sm text-orange-900">
         <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden />
         <p>
-          <span className="font-semibold">Not delivered.</span> {shipment.problem ?? "The customer refused the parcel or wasn't available."} Ask {shipment.courierName} to try again, or take the parcel back.
+          <span className="font-semibold">Not delivered.</span> The customer refused the parcel or wasn&apos;t home. Ask {shipment.courierName} to deliver again, or take the parcel back.
         </p>
       </div>
       <FailedDeliveryActions shipment={shipment} />

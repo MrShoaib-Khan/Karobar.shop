@@ -114,7 +114,7 @@ export default function ShippingPanel({ order, bookOpen, onBookOpenChange }: { o
         {/* Re-attempt / Accept return live at the top of the order screen (FailedDeliveryCallout). */}
         <dl>
           <Row label="Shipping">{formatRs(s.shippingCharge + s.weightAdjustment)}</Row>
-          {s.codAmount > 0 && <Row label="Rider collects">{formatRs(s.codAmount)}</Row>}
+          {s.codAmount > 0 && <Row label={s.status === "delivered" ? "Rider collected" : ["returning", "returned"].includes(s.status) ? "Cash to collect (not paid)" : "Rider collects"}>{formatRs(s.codAmount)}</Row>}
           <Row label="Weight">
             {formatKg(s.chargeableWeightGrams)}
             {s.billedWeightGrams ? ` (courier: ${formatKg(s.billedWeightGrams)})` : ""}
