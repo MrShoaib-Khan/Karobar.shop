@@ -260,12 +260,12 @@ export default function AIAgent() {
               placeholder="Ask anything about your store..."
               maxLength={500}
               autoComplete="off"
-              className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-[15px] text-slate-700 outline-none placeholder:text-slate-400 sm:text-sm"
+              className="h-10 min-w-0 flex-1 bg-transparent px-2 text-[15px] text-slate-700 outline-none placeholder:text-slate-400 sm:text-sm"
             />
             <button
               type="submit"
               disabled={!message.trim()}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Ask"
             >
               <Send size={15} />
