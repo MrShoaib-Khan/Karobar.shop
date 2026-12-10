@@ -80,6 +80,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "order.cancelled": "Order cancelled",
   "order.cancelled_after_pickup": "Cancelled after pickup",
   "order.note_added": "Note added",
+  "payment.received": "Payment received",
+  "payment.proof_submitted": "Payment screenshot sent",
+  "payment.proof_rejected": "Payment screenshot rejected",
 };
 
 export const AUDIT_FIELD_LABELS: Record<string, string> = {

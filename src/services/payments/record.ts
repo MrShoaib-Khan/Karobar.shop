@@ -138,7 +138,8 @@ export async function recordPayment(sellerId: Oid, orderId: Oid, input: RecordPa
       {
         $set: { amountPaid, paymentStatus },
         $push: {
-          auditLog: auditEntry(actorDoc, "payment.received", { amountPaid: { from: order.amountPaid ?? 0, to: amountPaid }, ...(paymentStatus !== order.paymentStatus ? { paymentStatus: { from: order.paymentStatus, to: paymentStatus } } : {}) }, note),
+          // The note carries the amounts in plain words (the activity list shows it as-is).
+          auditLog: auditEntry(actorDoc, "payment.received", undefined, note),
         },
       },
       { session }
