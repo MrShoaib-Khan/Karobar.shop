@@ -1,8 +1,11 @@
 import { ok, withApi } from "@/lib/api";
-import { clientIp, setSessionCookie, stopImpersonation } from "@/lib/auth";
+import { clientIp, getSession, setSessionCookie, stopImpersonation } from "@/lib/auth";
 
 /** Returns to the admin's own session. */
 export const POST = withApi(async (req) => {
+  const session = await getSession(req);
   const { token, maxAge } = await stopImpersonation(req, { ip: clientIp(req) });
-  return setSessionCookie(ok({ redirectTo: "/admin" }), token, maxAge);
+  // Back to the seller's page in the admin console.
+  const redirectTo = session?.userId ? `/admin/sellers/${session.userId}` : "/admin";
+  return setSessionCookie(ok({ redirectTo }), token, maxAge);
 });

@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 import { connectDB } from "@/lib/db";
 import { conflict, HttpError, unauthorized } from "@/lib/api/errors";
-import { createSessionToken, hashPassword, verifyPassword, type Session } from "@/lib/auth";
+import { SUSPENDED_MESSAGE, createSessionToken, hashPassword, verifyPassword, type Session } from "@/lib/auth";
 import { looksLikeEmail, normalizePhone } from "@/lib/phone";
 import User, { serializeUser, type IUser } from "@/models/User";
 import type { LoginInput, OtpRequestInput, SignupInput } from "@/validators/auth";
@@ -18,7 +18,8 @@ export function homeFor(user: AuthUser): string {
   return user.onboarding?.completed ? "/dashboard" : "/dashboard/onboarding";
 }
 
-function inactiveError(user: Pick<IUser, "deletionRequestedAt">) {
+function inactiveError(user: Pick<IUser, "deletionRequestedAt" | "suspendedAt">) {
+  if (user.suspendedAt) return new HttpError(401, SUSPENDED_MESSAGE, { code: "ACCOUNT_SUSPENDED" });
   return user.deletionRequestedAt
     ? unauthorized("This account is scheduled for deletion. Contact support if you want to keep it.")
     : unauthorized("This account is deactivated. Contact support.");
@@ -44,7 +45,7 @@ export const emailTaken = () => conflict("This email already has an account. Ple
 export async function requestOtp(input: OtpRequestInput, options: { ip?: string | null; session?: Session | null } = {}) {
   await connectDB();
   const { phone, purpose } = input;
-  const owner = await User.findOne({ phoneNumber: phone }).select("_id isActive deletionRequestedAt").lean();
+  const owner = await User.findOne({ phoneNumber: phone }).select("_id isActive deletionRequestedAt suspendedAt").lean();
 
   if (purpose === "login") {
     if (!owner) throw accountNotFound();

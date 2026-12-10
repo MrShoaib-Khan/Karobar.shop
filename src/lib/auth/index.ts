@@ -98,8 +98,14 @@ const isSellerRole = (role: string) => role === "seller" || role === "user";
 async function loadUser(id: string) {
   if (!Types.ObjectId.isValid(id)) return null;
   await connectDB();
-  return User.findById(id).select("fullName businessName email role isActive").lean<Pick<IUser, "_id" | "fullName" | "businessName" | "email" | "role" | "isActive">>();
+  return User.findById(id)
+    .select("fullName businessName email role isActive suspendedAt")
+    .lean<Pick<IUser, "_id" | "fullName" | "businessName" | "email" | "role" | "isActive" | "suspendedAt">>();
 }
+
+/** Shown when an admin has suspended the account (login and every seller API). */
+export const SUSPENDED_MESSAGE = "This account is suspended. Please contact Karobar.shop support to restore access.";
+const suspendedError = () => new HttpError(401, SUSPENDED_MESSAGE, { code: "ACCOUNT_SUSPENDED" });
 
 /** 401 without a valid session; 403 for non-sellers (an admin must impersonate first). */
 export async function requireSeller(req?: RequestLike): Promise<SellerContext> {
@@ -107,6 +113,7 @@ export async function requireSeller(req?: RequestLike): Promise<SellerContext> {
   if (!session) throw unauthorized();
 
   const user = await loadUser(session.userId);
+  if (user && !user.isActive && user.suspendedAt) throw suspendedError();
   if (!user || !user.isActive) throw unauthorized("Your session has ended. Please log in again.");
   if (!isSellerRole(user.role)) throw forbidden("This area is for seller accounts");
 
@@ -167,7 +174,9 @@ export async function startImpersonation(
   const seller = await loadUser(sellerId);
   if (!seller) throw notFound("Seller not found");
   if (seller.role === "admin") throw forbidden("Admins can't be impersonated");
-  if (!seller.isActive) throw new HttpError(409, "This seller account is deactivated", { code: "SELLER_INACTIVE" });
+  if (!seller.isActive) {
+    throw new HttpError(409, seller.suspendedAt ? "This seller is suspended. Reactivate the account to switch in." : "This seller account is deactivated", { code: "SELLER_INACTIVE" });
+  }
 
   const token = await signSession(
     { userId: seller._id.toString(), role: "seller", impersonatorId: adminId.toString() },

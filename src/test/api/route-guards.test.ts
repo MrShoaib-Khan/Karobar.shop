@@ -170,7 +170,8 @@ describe("route guards", () => {
     const failures: string[] = [];
     for (const r of adminRoutes) {
       for (const [method, handler] of await handlers(r)) {
-        const res = await callRoute(handler, makeRequest(`/api/${r.route}`, { method, cookie: seller.cookie, body: { sellerId: seller.user._id.toString() } }));
+        const body = method === "GET" || method === "DELETE" ? {} : { body: { sellerId: seller.user._id.toString() } };
+        const res = await callRoute(handler, makeRequest(`/api/${r.route}`, { method, cookie: seller.cookie, ...body }));
         if (res.status !== 403) failures.push(`${method} /api/${r.route} → ${res.status}`);
       }
     }

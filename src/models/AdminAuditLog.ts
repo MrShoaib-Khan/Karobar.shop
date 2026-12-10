@@ -16,6 +16,22 @@ export const ADMIN_ACTIONS = [
   "seller.update",
   "seller.deactivate",
   "rate_card.update",
+  // Phase 4B
+  "invite.resend",
+  "plan.schedule",
+  "plan.cancel_scheduled",
+  "charge.paid",
+  "charge.waive",
+  "charge.cancel",
+  "invoice.issue",
+  "invoice.void",
+  "billing.run",
+  "seller.suspend",
+  "seller.reactivate",
+  "seller.onboarding_reset",
+  "seller.delete",
+  "seller.message",
+  "seller.note",
   "other",
 ] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
@@ -48,6 +64,7 @@ const adminAuditLogSchema = new Schema<IAdminAuditLog>(
 adminAuditLogSchema.index({ at: -1 });
 adminAuditLogSchema.index({ adminId: 1, at: -1 });
 adminAuditLogSchema.index({ targetSellerId: 1, at: -1 });
+adminAuditLogSchema.index({ action: 1, at: -1 });
 
 const AdminAuditLog = defineModel<IAdminAuditLog>("AdminAuditLog", adminAuditLogSchema);
 

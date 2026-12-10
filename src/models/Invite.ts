@@ -27,6 +27,16 @@ export interface IInvite extends Timestamps {
   acceptedUserId?: Types.ObjectId | null;
   revokedAt?: Date | null;
   message?: string | null;
+  // --- Phase 4B ---
+  /** The plain token, encrypted (lib/crypto) so the admin can copy/share the link again. Never sent to sellers. */
+  tokenEncrypted?: string | null;
+  /** When the deal was agreed / until when it holds (copied onto the PricingPlan on acceptance). */
+  planAgreedAt?: Date | null;
+  planValidUntil?: Date | null;
+  /** How the link was last sent ("sms", "email") and how many times. */
+  sentVia?: string[];
+  lastSentAt?: Date | null;
+  sendCount?: number;
 }
 
 export type InviteDoc = HydratedDocument<IInvite>;
@@ -46,6 +56,12 @@ const inviteSchema = new Schema<IInvite>(
     acceptedUserId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     revokedAt: { type: Date, default: null },
     message: { type: String, trim: true, maxlength: 1000, default: null },
+    tokenEncrypted: { type: String, default: null, select: false },
+    planAgreedAt: { type: Date, default: null },
+    planValidUntil: { type: Date, default: null },
+    sentVia: { type: [String], default: [] },
+    lastSentAt: { type: Date, default: null },
+    sendCount: { type: Number, default: 0 },
   },
   { timestamps: true, versionKey: false }
 );

@@ -61,6 +61,11 @@ export interface IUser extends Timestamps {
   deletionReason?: string | null;
   /** Notification preferences (Phase 4A): in-app is always on; email per group, daily digest. */
   notificationPrefs?: INotificationPrefs | null;
+  /** Suspended by an admin: can't log in or use the APIs until reactivated (isActive is false too). */
+  suspendedAt?: Date | null;
+  suspendedReason?: string | null;
+  /** The deletion request was processed: personal data anonymised (financial records kept). */
+  deletedAt?: Date | null;
 }
 
 export interface INotificationPrefs {
@@ -121,6 +126,9 @@ const userSchema = new Schema<IUser>(
       dailyDigest: { type: Boolean, default: false },
       lastDigestOn: { type: String, default: null },
     },
+    suspendedAt: { type: Date, default: null },
+    suspendedReason: { type: String, trim: true, maxlength: 500, default: null },
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false }
 );
