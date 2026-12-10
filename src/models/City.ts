@@ -14,6 +14,8 @@ export interface ICity extends Timestamps {
   province: Province;
   zone: CityZone;
   isRemote: boolean;
+  /** Major city (PostEx / Trax coverage). */
+  isMajor: boolean;
   /** Alternative spellings for matching ("Pindi", "Rwp"). */
   aliases: string[];
   /** Couriers that deliver here. */
@@ -32,6 +34,7 @@ const citySchema = new Schema<ICity>(
     province: { type: String, enum: PROVINCES, required: true },
     zone: { type: String, enum: CITY_ZONES, required: true },
     isRemote: { type: Boolean, default: false },
+    isMajor: { type: Boolean, default: false },
     aliases: { type: [{ type: String, trim: true, lowercase: true }], default: [] },
     servicedBy: { type: [{ type: String, enum: COURIERS }], default: () => [...COURIERS] },
     courierCodes: { type: Map, of: String, default: () => new Map() },

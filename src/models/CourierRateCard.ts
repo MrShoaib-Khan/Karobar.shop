@@ -29,6 +29,18 @@ export interface ICourierRateCard extends Timestamps {
   supportsCod: boolean;
   payoutCycleDays: number;
   effectiveFrom: Date;
+  /** Placeholder rates (courier publishes custom cards only, e.g. PostEx). */
+  isEstimated: boolean;
+  /** Flat PKR for fragile / special handling. */
+  fragileSurcharge: number;
+  /** GST / provincial sales tax on courier services, %. */
+  gstPercent: number;
+  /** % of the forward shipping charge billed on a return to origin (RTO). */
+  returnChargePercent: number;
+  /** The courier accepts re-attempt requests through its API / portal. */
+  supportsReattempt: boolean;
+  /** Delivery days per zone. */
+  estimatedDays: Partial<Record<ShippingZone, { min: number; max: number }>>;
   notes?: string;
   updatedBy?: Types.ObjectId | null;
 }
@@ -60,6 +72,16 @@ const courierRateCardSchema = new Schema<ICourierRateCard>(
     supportsCod: { type: Boolean, default: true },
     payoutCycleDays: { type: Number, default: 10 },
     effectiveFrom: { type: Date, default: Date.now },
+    isEstimated: { type: Boolean, default: false },
+    fragileSurcharge: { type: Number, default: 0, min: 0 },
+    gstPercent: { type: Number, default: 0, min: 0, max: 100 },
+    returnChargePercent: { type: Number, default: 50, min: 0, max: 200 },
+    supportsReattempt: { type: Boolean, default: false },
+    estimatedDays: {
+      same_city: { min: { type: Number, default: 1 }, max: { type: Number, default: 2 } },
+      same_zone: { min: { type: Number, default: 2 }, max: { type: Number, default: 3 } },
+      cross_zone: { min: { type: Number, default: 2 }, max: { type: Number, default: 4 } },
+    },
     notes: { type: String, trim: true },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
