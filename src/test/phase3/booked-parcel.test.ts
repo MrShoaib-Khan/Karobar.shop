@@ -5,8 +5,10 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { Notification } from "@/models/Notification";
 import { updateOrder } from "@/services/orders";
 import { partialCancelOrder } from "@/services/orders/partial-cancel";
+import { markOrderPaid } from "@/services/payments";
 import { bookShipment, cancelShipment, getBookingContext } from "@/services/shipping";
 
 import { confirmedTwoLineOrder } from "./fixtures";
@@ -31,5 +33,16 @@ describe("booked parcel and order changes", () => {
     await expect(updateOrder(t.sellerId, t.order.id, { discount: 500 }, t.actor)).resolves.toMatchObject({ total: 7000 });
     const again = await bookShipment(t.sellerId, { orderId: t.order.id }, t.actor);
     expect(again.codAmount).toBe(7000);
+  });
+});
+
+describe("paid after the courier was booked", () => {
+  it("warns the seller that the rider would collect again", async () => {
+    const t = await confirmedTwoLineOrder();
+    const shipment = await bookShipment(t.sellerId, { orderId: t.order.id }, t.actor);
+    expect(shipment.codAmount).toBe(7500);
+    await markOrderPaid(t.sellerId, t.order.id, { method: "jazzcash", amount: 7500, reference: "JC-9" }, t.actor);
+    const warning = await Notification.findOne({ sellerId: t.sellerId, title: /will still collect Rs 7,500/ }).lean();
+    expect(warning).toMatchObject({ link: `/dashboard/orders/${t.order.id}`, body: expect.stringContaining("Rs 0 before pickup") });
   });
 });

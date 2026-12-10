@@ -4,6 +4,7 @@
  */
 import { Types, type ClientSession } from "mongoose";
 
+import { courierName } from "@/constants/couriers";
 import { PAYMENT_METHOD_LABELS, type PaymentMethod, type PaymentStatus } from "@/constants/payments";
 import { conflict, badRequest, notFound, toObjectId } from "@/lib/api";
 import { auditEntry, type Actor } from "@/lib/audit";
@@ -11,6 +12,7 @@ import { LedgerEntry } from "@/models/LedgerEntry";
 import { Notification } from "@/models/Notification";
 import { Order, type IOrder } from "@/models/Order";
 import { Payment, type IPayment } from "@/models/Payment";
+import { Shipment, type IShipment } from "@/models/Shipment";
 import { formatRs } from "@/services/orders/format";
 import type { RecordPaymentResultDTO } from "@/types/payments";
 
@@ -192,6 +194,33 @@ export async function recordPayment(sellerId: Oid, orderId: Oid, input: RecordPa
         },
         { upsert: true, session }
       );
+    }
+
+    // Paid in advance after the courier was booked: the parcel still asks the rider to collect
+    // the old amount — the customer would pay twice. Tell the seller what to change.
+    if (input.method !== "cod" && order.shipmentId) {
+      const parcel = await Shipment.findOne({ _id: order.shipmentId, sellerId: oid(sellerId), isActive: true }, { codAmount: 1, status: 1, courier: 1, trackingNumber: 1 }, { session }).lean<IShipment>();
+      const stillDue = Math.max(0, order.total - amountPaid);
+      if (parcel && (parcel.codAmount ?? 0) > stillDue && !["delivered", "returned", "cancelled", "lost"].includes(parcel.status)) {
+        const courier = parcel.courier ? courierName(parcel.courier) : "the courier";
+        const beforePickup = ["booked", "pickup_scheduled"].includes(parcel.status);
+        await Notification.updateOne(
+          { sellerId: oid(sellerId), dedupeKey: `payment:${payment._id.toString()}:parcel-cod` },
+          {
+            $setOnInsert: {
+              type: "order_status",
+              severity: "warning",
+              title: `${order.orderNumber}: the rider will still collect ${formatRs(parcel.codAmount)}`,
+              body: beforePickup
+                ? `The customer has paid. Edit the parcel's cash to collect to ${formatRs(stillDue)} before pickup.`
+                : `The customer has paid. Call ${courier} (tracking ${parcel.trackingNumber ?? "—"}) and ask them to collect ${formatRs(stillDue)}.`,
+              link: `/dashboard/orders/${order._id.toString()}`,
+              data: { orderId: order._id.toString(), shipmentId: parcel._id.toString(), codAmount: parcel.codAmount, due: stillDue },
+            },
+          },
+          { upsert: true, session }
+        );
+      }
     }
 
     return {
