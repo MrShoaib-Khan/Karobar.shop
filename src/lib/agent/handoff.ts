@@ -65,12 +65,27 @@ const CONFUSION = [
   "سمجھ نہیں", "کیا مطلب",
 ];
 
+/** "Naam: …" / "Name: …" lines of an order form: the value is the customer's name, not a request. */
+const NAME_FIELD_RE = /^\s*(name|naam|nam|customer name|نام)\s*[:=\-]\s*.*$/gimu;
+
+/**
+ * The words the rules look at: the message text without the customer's own name — neither the
+ * name lines of an order form nor their chat profile name ("Ali Agent" isn't asking for an agent).
+ */
+export function handoffText(text: string, customerName?: string | null): string {
+  let t = norm(text.replace(NAME_FIELD_RE, " "));
+  const name = customerName ? norm(customerName).trim() : "";
+  if (name) t = t.split(` ${name} `).join("  ");
+  return t;
+}
+
 /**
  * Which rule (if any) hands this message to the seller. The built-in rules are checked first so the
  * inbox can say why ("Customer asked for a person") even when a default keyword like "insaan" matches too.
+ * Everything matches whole words of the message text only (never the customer's name).
  */
-export function detectHandoff(text: string, keywords: string[] = []): HandoffReason | null {
-  const t = norm(text);
+export function detectHandoff(text: string, keywords: string[] = [], customerName?: string | null): HandoffReason | null {
+  const t = handoffText(text, customerName);
   if (ABUSE.some((k) => containsPhrase(t, k))) return "abuse";
   if (COMPLAINT.some((k) => containsPhrase(t, k))) return "complaint";
   if (HUMAN_REQUEST.some((k) => containsPhrase(t, k))) return "human_request";

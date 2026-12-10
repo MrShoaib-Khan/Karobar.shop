@@ -95,6 +95,19 @@ describe("handoff rules", () => {
     expect(detectHandoff("what is your refund policy?")).toBeNull();
   });
 
+  it("never matches the customer's own name, only whole words of the message", () => {
+    const defaults = ["human", "agent", "complaint", "manager", "insaan"];
+    // The order form's name line and the WhatsApp profile name are not requests.
+    expect(detectHandoff("Product: Lawn 2pc\nNaam: Ali Agent\nAddress: House 1, Street 2\nCity: Lahore", defaults)).toBeNull();
+    expect(detectHandoff("Name: Human Rights Store", defaults)).toBeNull();
+    expect(detectHandoff("Hi, Ali Agent here. Lawn ka price?", defaults, "Ali Agent")).toBeNull();
+    // Parts of words never match.
+    expect(detectHandoff("I need the agentive form, managerial size", defaults)).toBeNull();
+    // A real request still does, even from a customer named Agent.
+    expect(detectHandoff("I want to talk to an agent", defaults, "Ali Agent")).toBe("keyword");
+    expect(detectHandoff("Naam: Ali\nmanager se baat karao", defaults)).toBe("keyword");
+  });
+
   it("spots confusion and bare greetings", () => {
     expect(isConfused("samajh nahi aya")).toBe(true);
     expect(isConfused("??")).toBe(true);

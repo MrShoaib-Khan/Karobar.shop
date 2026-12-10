@@ -159,7 +159,7 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<ProcessInboun
   }
 
   // 5. Handoff rules.
-  const rule = detectHandoff(rawText, settings.handoffKeywords);
+  const rule = detectHandoff(rawText, settings.handoffKeywords, input.customerName);
   if (rule) {
     state.confusionCount = 0;
     replies.push(textReply(settings.handoffMessage));

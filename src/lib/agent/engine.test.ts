@@ -58,7 +58,7 @@ async function seller(hours: Record<string, unknown> = ALL_DAY, settings: Partia
 
 async function conversation(
   sellerId: Types.ObjectId,
-  overrides: Partial<{ channelType: "whatsapp" | "instagram"; customerHandle: string; language: ConversationLanguage; agentState: Record<string, unknown> }> = {}
+  overrides: Partial<{ channelType: "whatsapp" | "instagram"; customerHandle: string; customerName: string; language: ConversationLanguage; agentState: Record<string, unknown> }> = {}
 ): Promise<ConversationDoc> {
   const [doc] = await Conversation.create([{ sellerId, channelType: "whatsapp", customerHandle: PHONE, ...overrides }]);
   return doc;
@@ -81,6 +81,7 @@ async function chat(conv: ConversationDoc, message: InboundMessage | string, now
     channelType: conv.channelType,
     conversationId: conv._id,
     customerHandle: conv.customerHandle,
+    customerName: conv.customerName ?? null,
     message: msg,
     messageId: inbound._id,
     now,
@@ -280,6 +281,16 @@ describe("processInboundMessage — tools", () => {
     expect(order).toMatchObject({ total: 5600, channel: "whatsapp", createdBy: { type: "agent" } });
     expect(order?.shippingAddress).toMatchObject({ line1: "House 4, Street 9, Gulberg", city: "Lahore" });
     expect((await Product.findById(product._id).lean())?.stockQuantity).toBe(8);
+  });
+
+  it("a customer named Agent can order: their name never triggers a handoff", async () => {
+    await makeProduct(sellerId, { name: "Printed lawn 3pc", price: 3000, stockQuantity: 5 });
+    const conv = await conversation(sellerId, { customerName: "Ali Agent", language: "roman_ur", agentState: { greeted: true } });
+    const hello = await chat(conv, "Ali Agent here, Printed lawn 3pc kitne ka hai?");
+    expect(hello.handoff).toBe(false);
+    const quote = await chat(conv, "Product: Printed lawn 3pc\nNaam: Ali Agent\nAddress: House 4, Street 9, Gulberg\nCity: Lahore");
+    expect(quote.handoff).toBe(false);
+    expect(texts(quote)).toContain("Rs 3,000");
   });
 
   it("demo brain: never forwards a tool's instructions to the customer (shop closed)", async () => {
