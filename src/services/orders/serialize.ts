@@ -79,6 +79,7 @@ export function toOrderDTO(o: IOrder): OrderDTO {
     customerNote: o.customerNote ?? null,
     notes: (o.notes ?? []).map((n) => ({ id: n._id.toString(), text: n.text, at: iso(n.at)!, by: toActorDTO(n.by) })),
     statusHistory: (o.statusHistory ?? []).map((h) => ({ status: h.status, at: iso(h.at)!, by: toActorDTO(h.by), ...(h.note ? { note: h.note } : {}) })),
+    shipmentId: o.shipmentId ? o.shipmentId.toString() : null,
     courier: o.courier ?? null,
     trackingNumber: o.trackingNumber ?? null,
     confirmBy: iso(o.confirmBy),

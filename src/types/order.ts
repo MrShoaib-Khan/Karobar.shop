@@ -99,6 +99,8 @@ export interface OrderDTO extends Omit<OrderSummaryDTO, "customer" | "city" | "i
   customerNote: string | null;
   notes: OrderNoteDTO[];
   statusHistory: StatusHistoryDTO[];
+  /** Live courier booking (Shipping), if any. */
+  shipmentId: string | null;
   courier: string | null;
   trackingNumber: string | null;
   confirmedAt: string | null;

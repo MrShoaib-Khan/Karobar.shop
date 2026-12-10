@@ -7,7 +7,7 @@ import { useState } from "react";
 import { BookingSheet } from "@/components/shipping/BookingSheet";
 import { formatDays, formatKg } from "@/components/shipping/format";
 import { useOrderShipping } from "@/components/shipping/hooks";
-import { FailedDeliveryActions, ShipmentActions } from "@/components/shipping/ShipmentActions";
+import { ShipmentActions } from "@/components/shipping/ShipmentActions";
 import { TrackingTimeline } from "@/components/shipping/TrackingTimeline";
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, SkeletonText, StatusBadge, useToast } from "@/components/ui";
 import { formatDate, formatRs } from "@/services/orders/format";
@@ -15,12 +15,18 @@ import type { OrderDTO } from "@/types/order";
 
 import { Row } from "../bits";
 
-/** Shipping section of the order detail screen (Phase 3A): quote + book, tracking, label, failed-delivery actions. */
-export default function ShippingPanel({ order }: { order: OrderDTO }) {
+/**
+ * Shipping section of the order detail screen (Phase 3A): quote + book, tracking, label,
+ * failed-delivery actions. The booking sheet can be opened from outside (the order's main
+ * "Book courier" button) with `bookOpen` / `onBookOpenChange`.
+ */
+export default function ShippingPanel({ order, bookOpen, onBookOpenChange }: { order: OrderDTO; bookOpen?: boolean; onBookOpenChange?: (open: boolean) => void }) {
   const search = useSearchParams();
   const toast = useToast();
   const query = useOrderShipping(order.id);
-  const [sheet, setSheet] = useState(search.get("book") === "1");
+  const [ownSheet, setOwnSheet] = useState(search.get("book") === "1");
+  const sheet = bookOpen ?? ownSheet;
+  const setSheet = onBookOpenChange ?? setOwnSheet;
   const [showAll, setShowAll] = useState(false);
 
   if (query.isLoading) {
@@ -105,7 +111,7 @@ export default function ShippingPanel({ order }: { order: OrderDTO }) {
             <p>{s.problem}</p>
           </div>
         )}
-        <FailedDeliveryActions shipment={s} />
+        {/* Re-attempt / Accept return live at the top of the order screen (FailedDeliveryCallout). */}
         <dl>
           <Row label="Shipping">{formatRs(s.shippingCharge + s.weightAdjustment)}</Row>
           {s.codAmount > 0 && <Row label="Rider collects">{formatRs(s.codAmount)}</Row>}

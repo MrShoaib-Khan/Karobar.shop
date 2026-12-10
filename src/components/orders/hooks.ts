@@ -58,6 +58,8 @@ function useOrderUpdated() {
     void qc.invalidateQueries({ queryKey: ["orders", "list"] });
     void qc.invalidateQueries({ queryKey: orderKeys.audit(order.id) });
     void qc.invalidateQueries({ queryKey: ["customers"] });
+    // The order's panels: a cancel cancels the booking and refunds, a delivery records the cash.
+    for (const key of ["shipping", "payments", "returns"]) void qc.invalidateQueries({ queryKey: [key] });
   };
 }
 

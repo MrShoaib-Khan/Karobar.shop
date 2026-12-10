@@ -33,6 +33,9 @@ export function useReturnsChanged() {
     void qc.invalidateQueries({ queryKey: returnKeys.all });
     void qc.invalidateQueries({ queryKey: ["orders"] });
     void qc.invalidateQueries({ queryKey: ["customers"] });
+    // Refunds change the order's payment; cancellations cancel the courier booking.
+    void qc.invalidateQueries({ queryKey: ["payments"] });
+    void qc.invalidateQueries({ queryKey: ["shipping"] });
   };
 }
 

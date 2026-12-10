@@ -1,14 +1,19 @@
 "use client";
 
-import { ArrowLeft, Clock, Lock, Mail, MapPin, MessageCircle, Pencil, Phone, SearchX, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Clock, Lock, Mail, MapPin, MessageCircle, Pencil, Phone, Printer, SearchX, Truck, Undo2, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { useState, type ReactNode } from "react";
+
+import { useOrderShipping } from "@/components/shipping/hooks";
+import { FailedDeliveryActions } from "@/components/shipping/ShipmentActions";
+import type { ShipmentDTO } from "@/components/shipping/types";
 
 import {
   Badge,
   Button,
   ButtonLink,
+  buttonClasses,
   Card,
   CardBody,
   CardHeader,
@@ -24,8 +29,8 @@ import {
   useToast,
 } from "@/components/ui";
 import { ORDER_CHANNEL_LABELS } from "@/constants/channels";
+import { courierName, type Courier } from "@/constants/couriers";
 import { isBeforePickup, type OrderStatus } from "@/constants/orders";
-import { PAYMENT_METHOD_LABELS } from "@/constants/payments";
 import { isApiError } from "@/lib/fetcher";
 import { displayPhone, formatDateTime, formatRs } from "@/services/orders/format";
 import type { OrderDTO } from "@/types/order";
@@ -41,7 +46,7 @@ import PaymentPanel from "./panels/PaymentPanel";
 import ReturnsPanel from "./panels/ReturnsPanel";
 import ShippingPanel from "./panels/ShippingPanel";
 
-const RTO_TEXT = "This order is in transit. Cancellation will result in RTO charges.";
+const RETURN_CHARGE_TEXT = "The parcel is already with the courier. Cancelling now sends it back to you, and the courier charges for the return.";
 
 function waLink(e164: string | null) {
   return e164 ? `https://wa.me/${e164.replace(/^\+/, "")}` : undefined;
@@ -87,20 +92,51 @@ export default function OrderDetail() {
   return <OrderView order={query.data} />;
 }
 
+/** Shipment statuses in which the courier, not the seller, moves the order along. */
+const COURIER_LIVE = ["booked", "pickup_scheduled", "picked_up", "in_transit", "out_for_delivery", "failed_attempt", "ready_for_return", "returning"];
+
+type NextStep = { kind: "status"; to: OrderStatus } | { kind: "book" } | { kind: "label"; href: string } | null;
+
 function OrderView({ order }: { order: OrderDTO }) {
   const toast = useToast();
+  const search = useSearchParams();
   const move = useTransitionOrder(order.id);
   const cancel = useCancelOrder(order.id);
+  const shipping = useOrderShipping(order.id);
   const [editing, setEditing] = useState(false);
+  const [booking, setBooking] = useState(search.get("book") === "1");
   const [confirming, setConfirming] = useState<OrderStatus | null>(null);
   const [cancelMode, setCancelMode] = useState<"before" | "rto" | null>(null);
   const [reason, setReason] = useState("");
 
   const editable = isBeforePickup(order);
-  const primaryTo = PRIMARY_NEXT[order.status];
-  const primary = primaryTo && order.allowedTransitions.includes(primaryTo) ? primaryTo : null;
-  const secondary = order.allowedTransitions.filter((t) => t !== primary && t !== "cancelled");
-  const canCancel = order.allowedTransitions.includes("cancelled") || order.status === "shipped";
+  const shipment = shipping.data?.current ?? null;
+  // A live courier booking: the courier's updates move the order (picked up → shipped →
+  // delivered / refused → return). Manual status buttons would bypass it, so they're hidden.
+  const courierLive = Boolean(order.shipmentId && shipment && COURIER_LIVE.includes(shipment.status));
+  const customerReturn = order.status === "return_initiated" && Boolean(order.deliveredAt);
+  const courierReturnAccepted = Boolean(shipment && (shipment.returnAcceptedAt || shipment.status === "returning"));
+
+  const hidden = (to: OrderStatus) => {
+    if (to === "cancelled") return true;
+    // Customer returns are closed from the Returns section ("Item received"), which also refunds.
+    if (customerReturn && to === "returned") return true;
+    if (!courierLive) return false;
+    if (to === "returned") return !courierReturnAccepted; // fallback when the courier never confirms
+    return to === "processing" || to === "shipped" || to === "delivered" || to === "return_initiated";
+  };
+  const moves = order.allowedTransitions.filter((t) => !hidden(t));
+
+  let next: NextStep = null;
+  if (order.status === "pending") next = { kind: "status", to: "confirmed" };
+  else if (["confirmed", "processing"].includes(order.status) && !order.shipmentId && shipping.data?.booking.canBook) next = { kind: "book" };
+  else if (["confirmed", "processing"].includes(order.status) && courierLive && shipment) next = { kind: "label", href: shipment.labelPath };
+  else {
+    const to = PRIMARY_NEXT[order.status];
+    if (to && moves.includes(to) && !(courierLive && to === "returned")) next = { kind: "status", to };
+  }
+  const secondary = moves.filter((t) => !(next?.kind === "status" && next.to === t));
+  const canCancel = order.allowedTransitions.includes("cancelled") || (order.status === "shipped" && !courierLive);
 
   const doMove = (to: OrderStatus) => {
     move.mutate(
@@ -124,7 +160,7 @@ function OrderView({ order }: { order: OrderDTO }) {
       { reason: reason.trim() || undefined, acceptRto: cancelMode === "rto" },
       {
         onSuccess: (o) => {
-          toast.success(o.status === "cancelled" ? `${o.orderNumber} cancelled` : `${o.orderNumber}: return started`);
+          toast.success(o.status === "cancelled" ? `${o.orderNumber} cancelled` : `${o.orderNumber}: parcel coming back`);
           setCancelMode(null);
           setReason("");
         },
@@ -137,13 +173,30 @@ function OrderView({ order }: { order: OrderDTO }) {
     );
   };
 
-  const primaryButton = primary ? (
-    <Button onClick={() => onAction(primary)} loading={move.isPending && !confirming} size="md">
-      {actionLabel(order.status, primary)}
-    </Button>
-  ) : null;
+  const nextButton = (size: "md" | "lg", fullWidth = false) => {
+    if (!next) return null;
+    if (next.kind === "book")
+      return (
+        <Button size={size} fullWidth={fullWidth} icon={<Truck size={16} aria-hidden />} onClick={() => setBooking(true)}>
+          Book courier
+        </Button>
+      );
+    if (next.kind === "label")
+      return (
+        <a href={next.href} target="_blank" rel="noreferrer" className={buttonClasses("primary", size, fullWidth ? "w-full" : undefined)}>
+          <Printer size={16} aria-hidden /> Print label
+        </a>
+      );
+    const to = next.to;
+    return (
+      <Button size={size} fullWidth={fullWidth} onClick={() => onAction(to)} loading={move.isPending && !confirming}>
+        {actionLabel(order.status, to)}
+      </Button>
+    );
+  };
 
   const finalStatus = order.status === "cancelled" || order.status === "returned";
+  const courierLabel = order.courier ? courierName(order.courier as Courier) : null;
 
   return (
     <>
@@ -177,64 +230,106 @@ function OrderView({ order }: { order: OrderDTO }) {
                 Cancel order
               </Button>
             )}
-            {primaryButton && <span className="hidden sm:contents">{primaryButton}</span>}
+            {next && <span className="hidden sm:contents">{nextButton("md")}</span>}
           </>
         }
       />
 
-      {!editable && !finalStatus && (
-        <div className="mb-4 flex items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-card">
-          <Lock size={18} className="mt-0.5 shrink-0 text-slate-500" aria-hidden />
-          <p className="text-slate-700">
-            <span className="font-semibold text-slate-900">Editing is locked.</span> Order is in transit — no changes possible.
-          </p>
-        </div>
-      )}
-      {order.status === "pending" && order.confirmBy && (
-        <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
-          <Clock size={18} className="mt-0.5 shrink-0 text-amber-700" aria-hidden />
-          <p className="text-amber-900">
-            Confirm this order by <span className="font-semibold">{formatDateTime(order.confirmBy)}</span>. Call or message the customer to check the address.
-          </p>
-        </div>
-      )}
+      <div className="mb-4 space-y-3 empty:hidden">
+        {shipment?.needsDecision && <FailedDeliveryCallout shipment={shipment} />}
+        {courierLive && !shipment?.needsDecision && order.status !== "pending" && (
+          <Notice icon={Truck}>
+            <span className="font-semibold text-slate-900">{shipment!.courierName} has this order.</span> The status updates by itself as the courier scans the parcel.
+          </Notice>
+        )}
+        {customerReturn && (
+          <Notice icon={Undo2}>
+            <span className="font-semibold text-slate-900">The customer is sending items back.</span> When they arrive, open the return below and press “Item received”.
+          </Notice>
+        )}
+        {!editable && !finalStatus && !courierLive && !customerReturn && (
+          <Notice icon={Lock}>
+            <span className="font-semibold text-slate-900">Editing is locked.</span> The parcel has left — no changes possible.
+          </Notice>
+        )}
+        {editable && order.shipmentId && (
+          <Notice icon={Lock}>
+            <span className="font-semibold text-slate-900">A courier is booked.</span> To change items, amounts or the address, cancel the booking first (free before pickup).
+          </Notice>
+        )}
+        {order.status === "pending" && order.confirmBy && (
+          <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+            <Clock size={18} className="mt-0.5 shrink-0 text-amber-700" aria-hidden />
+            <p className="text-amber-900">
+              Confirm this order by <span className="font-semibold">{formatDateTime(order.confirmBy)}</span>. Call or message the customer to check the address.
+            </p>
+          </div>
+        )}
+      </div>
 
-      <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-        <div className="min-w-0 lg:col-span-2">
-            <Card>
-              <CardHeader title={`Items (${order.items.reduce((n, i) => n + i.quantity, 0)})`} />
-              <CardBody>
-                <ul className="divide-y divide-slate-100">
-                  {order.items.map((item) => (
-                    <li key={item.id} className="flex items-center gap-3 py-3 first:pt-0">
-                        <Thumb src={item.imageUrl} alt="" size={52} />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-slate-900">{item.name}</p>
-                          <p className="truncate text-xs text-slate-500">
-                            {[...item.variantSelection.map((v) => `${v.name}: ${v.option}`), item.sku ? `SKU ${item.sku}` : null].filter(Boolean).join(" · ")}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {item.quantity} × {formatRs(item.unitPrice)}
-                          </p>
-                        </div>
-                        <p className="shrink-0 text-sm font-bold text-slate-900">{formatRs(item.lineTotal)}</p>
-                    </li>
-                  ))}
-                </ul>
-                <dl className="mt-2 border-t border-slate-100 pt-2">
-                  <Row label="Subtotal">{formatRs(order.subtotal)}</Row>
-                  <Row label="Delivery">{order.shippingFee ? formatRs(order.shippingFee) : "Free"}</Row>
-                  {order.discount > 0 && <Row label="Discount">−{formatRs(order.discount)}</Row>}
-                  <Row label="Total" strong>
-                    {formatRs(order.total)}
-                  </Row>
-                </dl>
-              </CardBody>
-            </Card>
+      {/* Phones: one column in the order of the work (items → customer → parcel → money → returns → history).
+          Large screens: main column + side column. The wrappers dissolve (`contents`) on phones so `order-*` applies. */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
+        <div className="contents lg:col-span-2 lg:block lg:min-w-0 lg:space-y-4">
+          <Card className="order-1 min-w-0">
+            <CardHeader title={`Items (${order.items.reduce((n, i) => n + i.quantity, 0)})`} />
+            <CardBody>
+              <ul className="divide-y divide-slate-100">
+                {order.items.map((item) => (
+                  <li key={item.id} className="flex items-center gap-3 py-3 first:pt-0">
+                    <Thumb src={item.imageUrl} alt="" size={52} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-slate-900">{item.name}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {[...item.variantSelection.map((v) => `${v.name}: ${v.option}`), item.sku ? `SKU ${item.sku}` : null].filter(Boolean).join(" · ")}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {item.quantity} × {formatRs(item.unitPrice)}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-sm font-bold text-slate-900">{formatRs(item.lineTotal)}</p>
+                  </li>
+                ))}
+              </ul>
+              <dl className="mt-2 border-t border-slate-100 pt-2">
+                <Row label="Subtotal">{formatRs(order.subtotal)}</Row>
+                <Row label="Delivery">{order.shippingFee ? formatRs(order.shippingFee) : "Free"}</Row>
+                {order.discount > 0 && <Row label="Discount">−{formatRs(order.discount)}</Row>}
+                <Row label="Total" strong>
+                  {formatRs(order.total)}
+                </Row>
+              </dl>
+            </CardBody>
+          </Card>
+
+          <div className="order-6 min-w-0">
+            <ReturnsPanel order={order} />
+          </div>
+
+          <Card className="order-7 min-w-0">
+            <CardHeader title="Timeline" />
+            <CardBody>
+              <OrderTimeline order={order} />
+            </CardBody>
+          </Card>
+
+          <Card className="order-9 min-w-0">
+            <CardHeader title="Internal notes" description="Only you and your team see these." />
+            <CardBody>
+              <OrderNotes order={order} />
+            </CardBody>
+          </Card>
+
+          <Card className="order-10 min-w-0">
+            <CardHeader title="Activity" description="Every change to this order." />
+            <CardBody>
+              <OrderActivity orderId={order.id} />
+            </CardBody>
+          </Card>
         </div>
 
-        <div className="min-w-0 space-y-4 lg:col-start-3 lg:row-span-2 lg:row-start-1">
-          <Card>
+        <div className="contents lg:col-start-3 lg:row-start-1 lg:block lg:min-w-0 lg:space-y-4">
+          <Card className="order-2 min-w-0">
             <CardHeader
               title="Customer"
               action={
@@ -265,49 +360,37 @@ function OrderView({ order }: { order: OrderDTO }) {
                   <Mail size={16} className="shrink-0" aria-hidden /> {order.customer.email}
                 </p>
               )}
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader title="Delivery" />
-            <CardBody className="space-y-2 text-sm">
-              <p className="flex items-start gap-2 text-slate-700">
-                <MapPin size={16} className="mt-0.5 shrink-0 text-slate-400" aria-hidden />
-                <span>
-                  {[order.shippingAddress.line1, order.shippingAddress.line2, order.shippingAddress.area].filter(Boolean).join(", ")}
-                  <br />
-                  <span className="font-semibold text-slate-900">{order.shippingAddress.city}</span>
-                  {order.shippingAddress.province ? `, ${order.shippingAddress.province}` : ""}
-                </span>
-              </p>
-              {order.shippingAddress.landmark && <p className="text-slate-500">Landmark: {order.shippingAddress.landmark}</p>}
-              {order.customerNote && <p className="rounded-lg bg-slate-50 px-3 py-2 text-slate-600">“{order.customerNote}”</p>}
-              {(order.courier || order.trackingNumber) && (
+              <div className="border-t border-slate-100 pt-3">
+                <p className="flex items-start gap-2 text-slate-700">
+                  <MapPin size={16} className="mt-0.5 shrink-0 text-slate-400" aria-hidden />
+                  <span>
+                    {[order.shippingAddress.line1, order.shippingAddress.line2, order.shippingAddress.area].filter(Boolean).join(", ")}
+                    <br />
+                    <span className="font-semibold text-slate-900">{order.shippingAddress.city}</span>
+                    {order.shippingAddress.province ? `, ${order.shippingAddress.province}` : ""}
+                  </span>
+                </p>
+                {order.shippingAddress.landmark && <p className="mt-1 text-slate-500">Landmark: {order.shippingAddress.landmark}</p>}
+                {order.customerNote && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-slate-600">“{order.customerNote}”</p>}
+              </div>
+              {!shipment && (courierLabel || order.trackingNumber) && (
                 <dl className="border-t border-slate-100 pt-2">
-                  {order.courier && <Row label="Courier">{order.courier}</Row>}
+                  {courierLabel && <Row label="Courier">{courierLabel}</Row>}
                   {order.trackingNumber && <Row label="Tracking">{order.trackingNumber}</Row>}
                 </dl>
               )}
             </CardBody>
           </Card>
 
-          <ShippingPanel order={order} />
+          <div className="order-3 min-w-0">
+            <ShippingPanel order={order} bookOpen={booking} onBookOpenChange={setBooking} />
+          </div>
 
-          <Card>
-            <CardHeader title="Payment" action={<StatusBadge status={order.paymentStatus} />} />
-            <CardBody>
-              <dl>
-                <Row label="Method">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</Row>
-                {order.paymentMethod === "cod" && order.paymentStatus === "unpaid" && !finalStatus && <Row label="Rider collects">{formatRs(order.total)}</Row>}
-                {order.amountPaid > 0 && <Row label="Paid">{formatRs(order.amountPaid)}</Row>}
-                {order.amountRefunded > 0 && <Row label="Refunded">{formatRs(order.amountRefunded)}</Row>}
-              </dl>
-            </CardBody>
-          </Card>
+          <div className="order-4 min-w-0">
+            <PaymentPanel order={order} />
+          </div>
 
-          <PaymentPanel order={order} />
-
-          <Card>
+          <Card className="order-8 min-w-0">
             <CardBody>
               <dl>
                 <Row label="Source">{ORDER_CHANNEL_LABELS[order.channel]}</Row>
@@ -323,42 +406,13 @@ function OrderView({ order }: { order: OrderDTO }) {
             </CardBody>
           </Card>
         </div>
-
-        <div className="min-w-0 space-y-4 lg:col-span-2">
-          <Card>
-            <CardHeader title="Timeline" />
-            <CardBody>
-              <OrderTimeline order={order} />
-            </CardBody>
-          </Card>
-
-          <ReturnsPanel order={order} />
-
-          <Card>
-            <CardHeader title="Internal notes" description="Only you and your team see these." />
-            <CardBody>
-              <OrderNotes order={order} />
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader title="Activity" description="Every change to this order." />
-            <CardBody>
-              <OrderActivity orderId={order.id} />
-            </CardBody>
-          </Card>
-        </div>
       </div>
 
       {/* phones: the main next step sticks to the bottom */}
-      {primaryButton && (
+      {next && (
         <>
           <div className="h-20 sm:hidden" aria-hidden />
-          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:hidden">
-            <Button onClick={() => onAction(primary!)} loading={move.isPending && !confirming} size="lg" fullWidth>
-              {actionLabel(order.status, primary!)}
-            </Button>
-          </div>
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:hidden">{nextButton("lg", true)}</div>
         </>
       )}
 
@@ -379,13 +433,15 @@ function OrderView({ order }: { order: OrderDTO }) {
       <ConfirmDialog
         open={cancelMode !== null}
         tone="danger"
-        title={cancelMode === "rto" ? "Cancel an order in transit?" : "Cancel this order?"}
+        title={cancelMode === "rto" ? "Cancel an order that's with the courier?" : "Cancel this order?"}
         description={
           cancelMode === "rto"
-            ? `${RTO_TEXT} The courier brings the parcel back and charges for it.`
-            : "The items go back into stock. This can't be undone."
+            ? `${RETURN_CHARGE_TEXT} The courier brings the parcel back to you.`
+            : order.shipmentId
+              ? "The items go back into stock and the courier booking is cancelled (free before pickup). This can't be undone."
+              : "The items go back into stock. This can't be undone."
         }
-        confirmLabel={cancelMode === "rto" ? "Cancel & return parcel" : "Cancel order"}
+        confirmLabel={cancelMode === "rto" ? "Cancel & bring parcel back" : "Cancel order"}
         cancelLabel="Keep order"
         loading={cancel.isPending}
         onConfirm={doCancel}
@@ -396,5 +452,29 @@ function OrderView({ order }: { order: OrderDTO }) {
         </Field>
       </ConfirmDialog>
     </>
+  );
+}
+
+function Notice({ icon: Icon, children }: { icon: typeof Lock; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-card">
+      <Icon size={18} className="mt-0.5 shrink-0 text-slate-500" aria-hidden />
+      <p className="text-slate-700">{children}</p>
+    </div>
+  );
+}
+
+/** Courier couldn't deliver: the one decision the seller must make, at the top of the order. */
+function FailedDeliveryCallout({ shipment }: { shipment: ShipmentDTO }) {
+  return (
+    <div role="alert" className="space-y-3 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3">
+      <div className="flex items-start gap-3 text-sm text-orange-900">
+        <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden />
+        <p>
+          <span className="font-semibold">Not delivered.</span> {shipment.problem ?? "The customer refused the parcel or wasn't available."} Ask {shipment.courierName} to try again, or take the parcel back.
+        </p>
+      </div>
+      <FailedDeliveryActions shipment={shipment} />
+    </div>
   );
 }

@@ -34,6 +34,9 @@ function useMoneyChanged() {
   return () => {
     void qc.invalidateQueries({ queryKey: paymentKeys.all });
     void qc.invalidateQueries({ queryKey: ["orders"] });
+    // Refund limits (returns) and the parcel's cash to collect (shipping) follow payments.
+    void qc.invalidateQueries({ queryKey: ["returns"] });
+    void qc.invalidateQueries({ queryKey: ["shipping"] });
   };
 }
 

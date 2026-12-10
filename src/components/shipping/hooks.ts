@@ -56,12 +56,14 @@ export function useShippingSettings() {
   return useQuery({ queryKey: shippingKeys.settings, queryFn: () => apiGet<ShippingSettingsDTO>("/api/shipping/settings") });
 }
 
-/** Invalidates shipping lists, order panels and orders after any shipping change. */
+/**
+ * Invalidates shipping lists, order panels and orders after any shipping change — plus payments
+ * and returns: a delivery records the cash, a refusal changes the customer's risk.
+ */
 export function useShippingChanged() {
   const qc = useQueryClient();
   return () => {
-    void qc.invalidateQueries({ queryKey: ["shipping"] });
-    void qc.invalidateQueries({ queryKey: ["orders"] });
+    for (const key of ["shipping", "orders", "payments", "returns", "customers"]) void qc.invalidateQueries({ queryKey: [key] });
   };
 }
 
