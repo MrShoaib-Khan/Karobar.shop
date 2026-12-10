@@ -282,6 +282,17 @@ describe("processInboundMessage — tools", () => {
     expect((await Product.findById(product._id).lean())?.stockQuantity).toBe(8);
   });
 
+  it("demo brain: never forwards a tool's instructions to the customer (shop closed)", async () => {
+    const closedSeller = await seller(NINE_TO_NINE);
+    await makeProduct(closedSeller, { name: "Printed lawn 2pc", price: 2800 });
+    const conv = await conversation(closedSeller, { language: "en", agentState: { greeted: true, closedNoticeFor: "x" } });
+    const res = await chat(conv, "Product: Printed lawn 2pc\nName: Night Owl\nAddress: House 1, Street 2\nCity: Lahore", new Date("2026-12-07T18:00:00Z"));
+    expect(res).toMatchObject({ handoff: true, handoffReason: "order_while_closed" });
+    expect(texts(res)).toMatch(/details are saved/);
+    expect(texts(res)).not.toMatch(/Tell the customer|Ask the customer|Offer /);
+    expect(await Order.countDocuments({ sellerId: closedSeller })).toBe(0);
+  });
+
   it("demo brain: parses the order form (quantity, size, Urdu labels) and ignores half-filled forms", () => {
     expect(parseDemoOrderForm("Product: 3 x Kurta\nSize: M\nName: Ali\nPata: Flat 2, Block B\nSheher: Karachi")).toEqual({
       product: "Kurta",

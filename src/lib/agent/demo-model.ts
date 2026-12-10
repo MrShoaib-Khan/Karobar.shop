@@ -122,6 +122,34 @@ export function parseDemoOrderForm(message: string): DemoOrderForm | null {
   return { product: product.trim(), quantity: Math.min(Math.max(quantity || 1, 1), 50), variant: found.variant ?? null, customerName: found.customerName, address: found.address, city: found.city };
 }
 
+/** What the demo tells the customer when createOrder didn't place the order (never the tool's own instructions). */
+function orderProblem(v: Record<string, unknown>, lang: Lang): string {
+  const message = typeof v.message === "string" ? v.message : "";
+  switch (v.code) {
+    case "CHOOSE_OPTION": {
+      const m = /^Ask which (.+?) the customer wants for (.+?)\.$/i.exec(message);
+      return m ? L(lang, `Which ${m[1]} would you like for ${m[2]}?`, `${m[2]} ke liye kaunsa ${m[1]} chahiye?`, `${m[2]} کے لیے کون سا ${m[1]} چاہیے؟`) : L(lang, "Which size or colour would you like?", "Kaunsa size ya rang chahiye?", "کون سا سائز یا رنگ چاہیے؟");
+    }
+    case "OUT_OF_STOCK":
+      return message;
+    case "SHOP_CLOSED":
+      return L(lang, "We're closed right now. Your details are saved and the team will confirm your order when we open.", "Abhi shop band hai. Aap ki details save ho gayi hain, shop khulte hi team order confirm kar degi.", "ابھی دکان بند ہے۔ آپ کی تفصیل محفوظ ہے، دکان کھلتے ہی ٹیم آرڈر کنفرم کر دے گی۔");
+    case "SELLER_WILL_BOOK":
+      return L(lang, "Thank you! The team will confirm your order shortly.", "Shukriya! Team jald aap ka order confirm kar degi.", "شکریہ! ٹیم جلد آپ کا آرڈر کنفرم کر دے گی۔");
+    case "COD_LIMIT":
+      return L(
+        lang,
+        `Cash on delivery is only for orders up to ${formatRs(Number(v.codLimit))}. You can pay in advance by bank transfer, JazzCash or EasyPaisa, or order less.`,
+        `Cash on delivery sirf ${formatRs(Number(v.codLimit))} tak ke orders par hai. Advance payment (bank transfer, JazzCash ya EasyPaisa) kar dein ya order kam kar dein.`,
+        `کیش آن ڈیلیوری صرف ${formatRs(Number(v.codLimit))} تک کے آرڈرز پر ہے۔ ایڈوانس ادائیگی (بینک ٹرانسفر، جیز کیش یا ایزی پیسہ) کر دیں یا آرڈر کم کر دیں۔`
+      );
+    case "INVALID_PHONE":
+      return L(lang, "Please send a valid mobile number, like 0300 1234567.", "Sahi mobile number bhej dein, jaise 0300 1234567.", "درست موبائل نمبر بھیج دیں، جیسے 0300 1234567۔");
+    default:
+      return L(lang, "Sorry, I couldn't place the order. Our team will help you shortly.", "Maazrat, order nahi lag saka. Team jald aap ki madad karegi.", "معذرت، آرڈر نہیں لگ سکا۔ ٹیم جلد آپ کی مدد کرے گی۔");
+  }
+}
+
 /** Text for the result of the tool that just ran (or a follow-up tool call). */
 function afterTool(toolName: string, value: unknown, lang: Lang, form: DemoOrderForm | null = null): LanguageModelV4Content {
   const v = (value ?? {}) as Record<string, unknown>;
@@ -166,7 +194,10 @@ function afterTool(toolName: string, value: unknown, lang: Lang, form: DemoOrder
     }
     case "getOrderStatus": {
       const orders = (v.orders as OrderLite[] | undefined) ?? [];
-      if (!orders.length) return text(String(v.message ?? L(lang, "I couldn't find your order. Please send the order number (like KRB-1001).", "Aap ka order nahi mila. Order number bhej dein (jaise KRB-1001).", "آپ کا آرڈر نہیں ملا۔ آرڈر نمبر بھیج دیں (جیسے KRB-1001)۔")));
+      // Tool messages are instructions for a model ("Ask the customer…"); the demo writes its own words.
+      const missing = v.code === "ORDER_NOT_FOUND" ? /No order (\S+) found/.exec(String(v.message ?? ""))?.[1] : null;
+      if (missing) return text(L(lang, `No order ${missing} found. Please check the number (it looks like KRB-1001).`, `Order ${missing} nahi mila. Number check kar lein (jaise KRB-1001).`, `آرڈر ${missing} نہیں ملا۔ نمبر چیک کر لیں (جیسے KRB-1001)۔`));
+      if (!orders.length) return text(L(lang, "I couldn't find your order. Please send the order number (like KRB-1001).", "Aap ka order nahi mila. Order number bhej dein (jaise KRB-1001).", "آپ کا آرڈر نہیں ملا۔ آرڈر نمبر بھیج دیں (جیسے KRB-1001)۔"));
       return text(orders.map((o) => `${o.orderNumber}: ${o.statusText}${o.trackingText ? ` (${o.trackingText})` : ""}${o.items ? ` — ${o.items}, ${formatRs(o.total)}` : ""}`).join("\n"));
     }
     case "createOrder": {
@@ -183,7 +214,7 @@ function afterTool(toolName: string, value: unknown, lang: Lang, form: DemoOrder
       if (Array.isArray(v.alternatives) && v.alternatives.length) {
         return text(`${String(v.message ?? "")}\n${L(lang, "You might like:", "Ye bhi dekh lein:", "یہ بھی دیکھ لیں:")}\n${(v.alternatives as AgentProduct[]).map((p) => productLine(p, lang)).join("\n")}`);
       }
-      return text(String(v.message ?? L(lang, "Sorry, I couldn't place the order. Our team will help you.", "Maazrat, order nahi lag saka. Team aap ki madad karegi.", "معذرت، آرڈر نہیں لگ سکا۔ ٹیم آپ کی مدد کرے گی۔")).replace(/^Tell the customer /i, "").replace(/^Ask which (.+?) the customer wants for (.+?)\.$/i, "Which $1 would you like for $2?"));
+      return text(orderProblem(v, lang));
     }
     case "handoffToHuman":
       return text(L(lang, "I'm connecting you with our team. They'll reply shortly.", "Main aap ko hamari team se mila raha hoon, woh jald jawab denge.", "میں آپ کو ہماری ٹیم سے ملا رہا ہوں، وہ جلد جواب دیں گے۔"));
