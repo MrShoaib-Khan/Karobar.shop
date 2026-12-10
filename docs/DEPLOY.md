@@ -38,7 +38,7 @@ Indexes are created by Mongoose on first use (`autoIndex`). TTL collections (OTP
 4. Deploy. `next build` doesn't need the database (`MONGODB_URI` is read lazily).
 5. Check: `curl -sI https://karobar.shop/ | grep -iE "content-security|strict-transport|x-frame"` and open `/`, `/auth/login`, `/dashboard`, `/dashboard/inbox`, a pay link and a tracking link with the browser console open — no CSP errors.
 
-Must **not** be set in production: `ENABLE_DEV_LOGIN`, `ENABLE_MOCK_COURIER_ACTIONS`, `PAYMENTS_MOCK=1`, `CHANNELS_SIMULATOR`, `SMS_PROVIDER=console`.
+Must **not** be set in production: `ENABLE_DEV_LOGIN`, `ENABLE_MOCK_COURIER_ACTIONS`, `PAYMENTS_MOCK=1`, `CHANNELS_SIMULATOR`, `SMS_PROVIDER=console`, `EMAIL_PROVIDER=console`.
 
 ## 3. First admin
 
@@ -52,7 +52,7 @@ Keep admin accounts to the founders: admins can open any seller account (every s
 ## 4. SMS and email
 
 - **SMS** (login codes, customer messages, lead alerts): `SMS_PROVIDER=http`, `SMS_HTTP_URL` (an endpoint that accepts `POST {to, text, from}` JSON — most Pakistani gateways need a tiny proxy in front), `SMS_HTTP_AUTH` (sent as `Authorization`), `SMS_SENDER_ID` (your approved mask). Without it, phone-code login is disabled in production and email + password still works.
-- **Email** (notifications, digests, invites, lead alerts): `RESEND_API_KEY` from resend.com and `EMAIL_FROM` on a domain you verified there (e.g. `Karobar.shop <hello@karobar.shop>`).
+- **Email** (notifications, digests, admin messages and invites, lead alerts — all through `src/lib/email`): `RESEND_API_KEY` from resend.com and `EMAIL_FROM` on a domain you verified there (e.g. `Karobar.shop <hello@karobar.shop>`). Leave `EMAIL_PROVIDER` empty (it picks Resend when the key is set). Without a key, production sends no email (invites can still be shared by link/WhatsApp); never set `EMAIL_PROVIDER=console` in production.
 
 ## 5. Cron jobs
 

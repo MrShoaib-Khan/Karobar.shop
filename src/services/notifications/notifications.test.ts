@@ -7,7 +7,7 @@ import * as prefsRoute from "@/app/(backend)/api/notifications/preferences/route
 import * as readAllRoute from "@/app/(backend)/api/notifications/read-all/route";
 import * as listRoute from "@/app/(backend)/api/notifications/route";
 import { NOTIFICATION_TYPES } from "@/constants/users";
-import { EmailError, RESEND_ENDPOINT, clearEmailOutbox, emailOutbox, sendEmail } from "@/lib/email";
+import { EmailError, RESEND_ENDPOINT, clearEmailOutbox, emailOutbox, emailProvider, sendEmail } from "@/lib/email";
 import { Notification } from "@/models/Notification";
 import { User } from "@/models/User";
 import { createOrder } from "@/services/orders";
@@ -175,6 +175,37 @@ describe("email adapter", () => {
 
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ message: "Domain not verified" }), { status: 403 }));
     await expect(sendEmail({ to: "seller@example.com", subject: "x", text: "x" })).rejects.toThrow(/Domain not verified/);
+  });
+
+  it("EMAIL_PROVIDER: console forces the outbox, resend needs a key, production without a key is NOT_CONFIGURED", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_123");
+    vi.stubEnv("EMAIL_PROVIDER", "console");
+    expect(emailProvider()).toBe("console");
+    expect((await sendEmail({ to: "a@example.com", subject: "x", text: "x" })).provider).toBe("console");
+
+    vi.stubEnv("EMAIL_PROVIDER", "resend");
+    vi.stubEnv("RESEND_API_KEY", "");
+    expect(emailProvider()).toBeNull();
+    await expect(sendEmail({ to: "a@example.com", subject: "x", text: "x" })).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+
+    vi.stubEnv("EMAIL_PROVIDER", "");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(emailProvider()).toBeNull();
+    await expect(sendEmail({ to: "a@example.com", subject: "x", text: "x" })).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+    vi.stubEnv("RESEND_API_KEY", "re_live");
+    expect(emailProvider()).toBe("resend");
+  });
+
+  it("is the only email sender: admin messages and lead alerts use it too", async () => {
+    const { deliver } = await import("@/services/admin/messaging");
+    const res = await deliver({ email: "seller@example.com" }, { subject: "Your invite", text: "Hi" }, { sms: false, email: true });
+    expect(res.email).toBe("sent");
+    expect(emailOutbox().at(-1)).toMatchObject({ to: "seller@example.com", subject: "Your invite" });
+
+    vi.stubEnv("ADMIN_NOTIFY_EMAIL", "founders@example.com");
+    const { notifyAdmins } = await import("@/services/contact/notify");
+    expect(await notifyAdmins({ subject: "New lead", text: "Hina", sms: "Hina" })).toBe(true);
+    expect(emailOutbox().at(-1)).toMatchObject({ to: "founders@example.com", subject: "New lead" });
   });
 
   it("a failed send marks the notification failed instead of throwing", async () => {

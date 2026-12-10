@@ -57,7 +57,7 @@ import { Order } from "@/models/Order";
 import PricingPlan from "@/models/PricingPlan";
 import { Shipment } from "@/models/Shipment";
 import User from "@/models/User";
-import { emailOutbox } from "@/services/admin";
+import { emailOutbox } from "@/lib/email";
 import { activateDuePlans, generateRecurringCharges, getFinance, markOverdueInvoices, runMonthlyBilling } from "@/services/billing";
 import { callRoute, createTestAdmin, createTestSeller, makeRequest, TEST_PASSWORD, type TestUser } from "@/test/helpers";
 

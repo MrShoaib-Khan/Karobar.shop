@@ -3,12 +3,11 @@
  * shows in the admin notifications).
  *
  * - SMS to `ADMIN_NOTIFY_PHONE` through the SMS adapter (`src/lib/sms`, console in development).
- * - Email to `ADMIN_NOTIFY_EMAIL` through Resend's HTTP API when `RESEND_API_KEY` is set
- *   (`EMAIL_FROM` is the sender); otherwise the email is printed to the console outside
- *   production. In tests it only lands in `adminOutbox()`.
- *
- * TODO(after 4A merge): switch the email part to the shared email adapter from Phase 4A.
+ * - Email to `ADMIN_NOTIFY_EMAIL` through the shared email adapter (`src/lib/email`: Resend, or
+ *   the console outbox outside production).
+ * Every message is also kept in `adminOutbox()` (tests / dev tools).
  */
+import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 
 export interface AdminMessage {
@@ -22,24 +21,12 @@ const outbox: (AdminMessage & { channels: string[] })[] = [];
 export const adminOutbox = (): readonly (AdminMessage & { channels: string[] })[] => outbox;
 export const clearAdminOutbox = () => void (outbox.length = 0);
 
-async function sendEmail(to: string, subject: string, text: string): Promise<boolean> {
-  const key = process.env.RESEND_API_KEY?.trim();
-  if (!key) {
-    if (process.env.NODE_ENV === "production") return false;
-    if (process.env.NODE_ENV !== "test") console.info(`[email:console] to ${to}: ${subject}\n${text}`);
-    return true;
-  }
+async function emailAdmins(to: string, subject: string, text: string): Promise<boolean> {
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM?.trim() || "Karobar.shop <onboarding@resend.dev>", to: [to], subject, text }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) console.error(`[contact] email provider answered ${res.status}`);
-    return res.ok;
+    await sendEmail({ to, subject, text, tags: [{ name: "type", value: "lead" }] });
+    return true;
   } catch (error) {
-    console.error("[contact] email failed:", error instanceof Error ? error.message : error);
+    console.error("[contact] email to admin failed:", error instanceof Error ? error.message : error);
     return false;
   }
 }
@@ -57,7 +44,7 @@ export async function notifyAdmins(message: AdminMessage): Promise<boolean> {
       console.error("[contact] SMS to admin failed:", error instanceof Error ? error.message : error);
     }
   }
-  if (email && (await sendEmail(email, message.subject, message.text))) channels.push("email");
+  if (email && (await emailAdmins(email, message.subject, message.text))) channels.push("email");
   if (!phone && !email && process.env.NODE_ENV === "development") {
     console.info(`[contact] new lead (set ADMIN_NOTIFY_PHONE / ADMIN_NOTIFY_EMAIL to be told): ${message.subject}`);
   }

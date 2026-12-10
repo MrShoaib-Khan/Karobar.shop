@@ -1,7 +1,7 @@
 /** Sends admin messages to sellers by SMS and/or email. Never throws for one failed channel. */
 import { sendSms } from "@/lib/sms";
 
-import { sendEmail } from "./email";
+import { sendEmail } from "@/lib/email";
 
 export type DeliveryStatus = "sent" | "failed" | "skipped";
 export interface Delivery {
