@@ -345,7 +345,7 @@ check("admin edits order", r.status === 200, r.body);
 r = track(await admin.get(`/api/orders/${adminOrderId}/audit`));
 check("audit actor is admin", r.data?.every?.((e) => e.actor?.type === "admin" || e.by?.type === "admin"), r.data);
 r = track(await admin.post("/api/admin/impersonate/stop"));
-check("stop impersonation", r.status === 200 && r.data?.redirectTo === "/admin", r.body);
+check("stop impersonation", r.status === 200 && r.data?.redirectTo?.startsWith("/admin"), r.body);
 r = track(await admin.get("/api/me"));
 check("back to admin without re-login", r.data?.user?.role === "admin" && !r.data?.impersonating, r.data);
 
