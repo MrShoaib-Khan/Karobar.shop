@@ -11,6 +11,8 @@ import { nextSequence } from "@/models/Counter";
 import Invoice, { type IInvoice } from "@/models/Invoice";
 import LedgerEntry from "@/models/LedgerEntry";
 import User from "@/models/User";
+import { notify } from "@/services/notifications";
+import { formatDate, formatRs } from "@/services/orders/format";
 
 import { computeAllBills, computeSellerBill, type Bill } from "./engine";
 import type { BillingPaymentMethod } from "./labels";
@@ -67,7 +69,7 @@ export async function issueInvoice(
   if (bill.total <= 0) throw badRequest(`Nothing to bill for ${periodLabel(periodKey)}.`, undefined, "NOTHING_TO_BILL");
   const period = periodFromKey(periodKey);
 
-  return withTxn(async (session) => {
+  const invoice = await withTxn(async (session) => {
     const invoiceNumber = await nextInvoiceNumber(now, session);
     const [invoice] = await Invoice.create(
       [
@@ -98,13 +100,43 @@ export async function issueInvoice(
     }
     return invoice.toObject() as IInvoice;
   });
+  await tellSeller(invoice, "issued");
+  return invoice;
+}
+
+/** Bell (+ email if the seller wants billing emails): a new invoice, or one that is now overdue. Best effort. */
+async function tellSeller(invoice: Pick<IInvoice, "_id" | "sellerId" | "invoiceNumber" | "periodKey" | "total" | "amountPaid" | "dueAt">, kind: "issued" | "overdue") {
+  const due = Math.max(0, invoice.total - (invoice.amountPaid ?? 0));
+  try {
+    await notify(invoice.sellerId, {
+      type: "invoice",
+      title: kind === "issued" ? `Karobar invoice for ${periodLabel(invoice.periodKey)}: ${formatRs(invoice.total)}` : `Karobar invoice ${invoice.invoiceNumber} is overdue`,
+      body:
+        kind === "issued"
+          ? `Invoice ${invoice.invoiceNumber}. Please pay by ${formatDate(invoice.dueAt)} — payment details are under Settings → Plan & billing.`
+          : `${formatRs(due)} was due on ${formatDate(invoice.dueAt)}. Payment details are under Settings → Plan & billing.`,
+      link: "/dashboard/settings?tab=billing",
+      priority: kind === "overdue" ? "high" : "normal",
+      dedupeKey: `invoice:${kind}:${invoice._id.toString()}`,
+      data: { invoiceId: invoice._id.toString(), invoiceNumber: invoice.invoiceNumber },
+    });
+  } catch (error) {
+    if (process.env.NODE_ENV !== "test") console.error("[billing] invoice notification failed:", error instanceof Error ? error.message : error);
+  }
 }
 
 /** Marks issued / partly paid invoices past their due date as overdue. */
 export async function markOverdueInvoices(now = new Date()): Promise<number> {
   await connectDB();
-  const res = await Invoice.updateMany({ status: { $in: ["issued", "partially_paid"] }, dueAt: { $lt: now } }, { $set: { status: "overdue" } });
-  return res.modifiedCount;
+  const due = await Invoice.find({ status: { $in: ["issued", "partially_paid"] }, dueAt: { $lt: now } }, { sellerId: 1, invoiceNumber: 1, periodKey: 1, total: 1, amountPaid: 1, dueAt: 1, status: 1 }).lean<IInvoice[]>();
+  let marked = 0;
+  for (const inv of due) {
+    const res = await Invoice.updateOne({ _id: inv._id, status: inv.status }, { $set: { status: "overdue" } });
+    if (res.modifiedCount !== 1) continue;
+    marked++;
+    await tellSeller(inv, "overdue");
+  }
+  return marked;
 }
 
 /**

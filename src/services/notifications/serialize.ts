@@ -40,7 +40,7 @@ export function fallbackLink(type: string, data?: Record<string, unknown> | null
     case "cod_overdue":
       return "/dashboard/payments?tab=cod";
     case "invoice":
-      return "/dashboard/payments";
+      return "/dashboard/settings?tab=billing";
     case "handoff":
       return "/dashboard/inbox?filter=attention";
     case "channel_error":
@@ -65,6 +65,7 @@ export function linkLabel(link: string): string {
   if (link.startsWith("/dashboard/inbox")) return "Reply now";
   if (link.startsWith("/dashboard/shipping")) return "Open shipping";
   if (link.startsWith("/dashboard/channels")) return "Check channel";
+  if (link.startsWith("/dashboard/settings?tab=billing")) return "View invoice";
   return "Open";
 }
 

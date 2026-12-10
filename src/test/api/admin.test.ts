@@ -52,6 +52,7 @@ import Charge from "@/models/Charge";
 import { Customer } from "@/models/Customer";
 import Invite from "@/models/Invite";
 import Invoice from "@/models/Invoice";
+import { Notification } from "@/models/Notification";
 import LedgerEntry from "@/models/LedgerEntry";
 import { Order } from "@/models/Order";
 import PricingPlan from "@/models/PricingPlan";
@@ -393,6 +394,10 @@ describe("billing: a seeded month end to end", () => {
     }
     const nums = (await Invoice.find({}).lean()).map((i) => Number(i.invoiceNumber.slice(-4))).sort((x, y) => x - y);
     expect(nums).toEqual(nums.map((_, i) => nums[0] + i)); // consecutive, no gaps
+    // The seller is told in the bell, once, with a link to Plan & billing.
+    const told = await Notification.find({ sellerId: a.user._id, type: "invoice" }).lean();
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({ link: "/dashboard/settings?tab=billing", title: "Karobar invoice for November 2026: Rs 3,710" });
     const charge = await Charge.findOne({ sellerId: a.user._id }).lean();
     expect(charge!.invoiceId!.toString()).toBe(invoices.find((i) => i.sellerId.equals(a.user._id))!._id.toString());
 
@@ -407,6 +412,9 @@ describe("billing: a seeded month end to end", () => {
     const invA = invoices.find((i) => i.sellerId.equals(a.user._id))!;
     expect(await markOverdueInvoices(new Date(invA.dueAt!.getTime() + 1000))).toBeGreaterThanOrEqual(2);
     expect((await Invoice.findById(invA._id).lean())!.status).toBe("overdue");
+    expect(await Notification.countDocuments({ sellerId: a.user._id, type: "invoice", title: /overdue/ })).toBe(1);
+    await markOverdueInvoices(new Date(invA.dueAt!.getTime() + 2000));
+    expect(await Notification.countDocuments({ sellerId: a.user._id, type: "invoice", title: /overdue/ })).toBe(1);
 
     // Part payment, then the rest deducted from the COD payout (ledger entry)
     const p1 = await post(invoicePay, "/x", admin.cookie, { amount: 1000, method: "jazzcash", reference: "JC-123", paidAt: "2026-12-08" }, { id: invA._id.toString() });
