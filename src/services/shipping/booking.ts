@@ -34,9 +34,13 @@ async function loadOrder(sellerId: Oid, orderId: string, session?: ClientSession
   return order;
 }
 
-/** Sum of item weights × quantity still in the order (default weight for items without one). */
+/**
+ * Sum of item weights × quantity (default weight for items without one). `quantity` is what is
+ * still on the order — a partial cancellation already lowered it (and counted the cut in
+ * `cancelledQuantity`), so the cut must not be subtracted again.
+ */
 export function orderWeightGrams(order: Pick<IOrder, "items">, defaultWeightGrams = 500): number {
-  const total = (order.items ?? []).reduce((sum, i) => sum + (i.weightGrams && i.weightGrams > 0 ? i.weightGrams : defaultWeightGrams) * Math.max(0, i.quantity - (i.cancelledQuantity ?? 0)), 0);
+  const total = (order.items ?? []).reduce((sum, i) => sum + (i.weightGrams && i.weightGrams > 0 ? i.weightGrams : defaultWeightGrams) * Math.max(0, i.quantity), 0);
   return Math.max(1, Math.round(total));
 }
 
@@ -48,8 +52,8 @@ export function orderCodAmount(order: Pick<IOrder, "paymentMethod" | "paymentSta
 
 function contentsOf(order: Pick<IOrder, "items">): string {
   return (order.items ?? [])
-    .filter((i) => i.quantity - (i.cancelledQuantity ?? 0) > 0)
-    .map((i) => `${i.quantity - (i.cancelledQuantity ?? 0)}× ${itemLabel(i)}`)
+    .filter((i) => i.quantity > 0)
+    .map((i) => `${i.quantity}× ${itemLabel(i)}`)
     .join(", ")
     .slice(0, 200);
 }

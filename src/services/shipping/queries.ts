@@ -168,6 +168,6 @@ export async function getLabelData(sellerId: Oid, shipmentId: string): Promise<L
     },
     orderTotal: order?.total ?? 0,
     paymentMethod: order?.paymentMethod ?? "cod",
-    items: (order?.items ?? []).map((i) => ({ name: i.name, quantity: i.quantity - (i.cancelledQuantity ?? 0) })).filter((i) => i.quantity > 0),
+    items: (order?.items ?? []).map((i) => ({ name: i.name, quantity: i.quantity })).filter((i) => i.quantity > 0),
   };
 }

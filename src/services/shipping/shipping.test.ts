@@ -73,7 +73,8 @@ describe("booking", () => {
     expect(ctx).toMatchObject({ canBook: true, reason: null, recommended: "postex", defaults: { weightGrams: 800, codAmount: 6000, pieces: 1, fragile: false, destinationCity: "Karachi" } });
     expect(ctx.quotes.quotes[0]).toMatchObject({ courier: "postex", isCheapestCod: true });
     expect(JSON.stringify(ctx)).not.toMatch(/courierCost|markup|breakdown/);
-    expect(orderWeightGrams({ items: [{ weightGrams: 0, quantity: 3, cancelledQuantity: 1 }] } as never, 250)).toBe(500);
+    // `quantity` is already net of a partial cancellation (cancelledQuantity is history only).
+    expect(orderWeightGrams({ items: [{ weightGrams: 0, quantity: 2, cancelledQuantity: 1 }] } as never, 250)).toBe(500);
   });
 
   it("books: Shipment + order fields + processing + shipping charge in the ledger", async () => {
