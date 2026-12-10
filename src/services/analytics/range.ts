@@ -142,6 +142,7 @@ export function resolveRange(input: RangeInput = {}, now = new Date()): Resolved
       break;
     case "90d":
       rolling(90, RANGE_LABELS["90d"]);
+      granularity = "week";
       break;
     case "month": {
       const from = pkMidnight(`${today.slice(0, 7)}-01`);
@@ -164,7 +165,7 @@ export function resolveRange(input: RangeInput = {}, now = new Date()): Resolved
       cur = period(from, to);
       prev = period(new Date(from.getTime() - days * DAY), new Date(to.getTime() - days * DAY));
       if (days === 1) granularity = "hour";
-      else if (days > 92) granularity = "week";
+      else if (days > 31) granularity = "week";
       break;
     }
     default:

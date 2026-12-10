@@ -1,7 +1,15 @@
-import { ChartNoAxesCombined } from "lucide-react";
+import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import ComingSoon from "@/components/dashboard/ComingSoon";
+import ReportsPage from "@/components/analytics/ReportsPage";
+import { Skeleton } from "@/components/ui";
 
-export default function ReportsPage() {
-  return <ComingSoon title="Reports" description="How your business is doing." icon={ChartNoAxesCombined} what="Sales over time, orders by channel, return rate and COD still to be received." />;
+export const metadata: Metadata = { title: "Reports · Karobar.shop" };
+
+export default function Page() {
+  return (
+    <Suspense fallback={<Skeleton className="mx-auto h-96 max-w-6xl rounded-2xl" />}>
+      <ReportsPage />
+    </Suspense>
+  );
 }

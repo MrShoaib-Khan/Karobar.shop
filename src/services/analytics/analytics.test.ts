@@ -147,6 +147,7 @@ describe("resolveRange", () => {
     expect(m.fromDay).toBe("2026-12-01");
     expect(m.previous.fromDay).toBe("2026-11-01");
     expect(m.previous.toDay).toBe("2026-11-10");
+    expect(resolveRange({ range: "90d" }, NOW).granularity).toBe("week");
     const c = resolveRange({ range: "custom", from: "2026-01-01", to: "2026-06-30" }, NOW);
     expect(c.granularity).toBe("week");
     expect(c.buckets[0]).toBe("2025-12-29"); // Monday of the first week
