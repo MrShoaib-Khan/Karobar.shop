@@ -33,6 +33,7 @@ import type { OrderSummaryDTO } from "@/types/order";
 import { CustomerRisk } from "../returns/bits";
 
 import CustomerFormModal from "./CustomerFormModal";
+import DeleteCustomerData from "./DeleteCustomerData";
 import { useBlockCustomer, useCustomer } from "./hooks";
 import SegmentBadge, { SEGMENT_HINTS } from "./SegmentBadge";
 
@@ -226,6 +227,8 @@ function CustomerView({ customer, orders }: { customer: CustomerDTO; orders: Ord
               {customer.notes ? <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{customer.notes}</p> : <p className="text-sm text-slate-500">No notes. Use Edit to add one.</p>}
             </CardBody>
           </Card>
+
+          <DeleteCustomerData customer={customer} />
         </div>
       </div>
 
