@@ -129,7 +129,8 @@ function QuickSwitcher({ onClose }: { onClose: () => void }) {
             aria-expanded="true"
             aria-controls="switcher-results"
             aria-activedescendant={items[active] ? `switcher-${items[active].id}` : undefined}
-            className="h-14 min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 focus:outline-none focus-visible:outline-none sm:h-16"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 sm:h-16"
+            style={{ outline: "none", boxShadow: "none" }}
             autoComplete="off"
             enterKeyHint="go"
           />

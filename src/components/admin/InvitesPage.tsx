@@ -38,13 +38,15 @@ function InviteRow({ i, onRevoke }: { i: InviteDTO; onRevoke: (i: InviteDTO) => 
           <p className="mt-1 text-xs text-slate-500">
             {i.plan.planType === "custom" ? `${planSummary(i.plan, { showMarkup: true })} · ` : ""}
             {i.status === "accepted" ? `Joined ${formatDate(i.acceptedAt)}` : i.status === "pending" ? `Expires ${formatDate(i.expiresAt)}` : i.status === "expired" ? `Expired ${formatDate(i.expiresAt)}` : "Revoked"}
-            {i.lastSentAt && i.status !== "accepted" ? (
-              <span className="ml-1 inline-flex items-center gap-1">
-                · sent {formatDate(i.lastSentAt)} {i.sentVia.includes("sms") && <MessageSquare size={11} aria-label="by SMS" />}
-                {i.sentVia.includes("email") && <Mail size={11} aria-label="by email" />}
-              </span>
-            ) : null}
           </p>
+          {i.lastSentAt && i.status !== "accepted" && (
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
+              Sent {formatDate(i.lastSentAt)}
+              {i.sentVia.includes("sms") && <MessageSquare size={11} aria-label="by SMS" />}
+              {i.sentVia.includes("email") && <Mail size={11} aria-label="by email" />}
+              {i.sendCount > 1 ? ` · ${i.sendCount} times` : ""}
+            </p>
+          )}
         </div>
         {i.acceptedSeller && (
           <Link href={`/admin/sellers/${i.acceptedSeller.id}`} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50">
