@@ -98,15 +98,20 @@ npx vitest run src/services/cron   # one folder
 - Every test file gets its own database on a shared in-memory replica set (`src/test/global-setup.ts`). **No test ever connects to a real database.**
 - Route handlers are called directly with a signed session cookie (`src/test/helpers.ts`: `createTestSeller()`, `makeRequest()`, `callRoute()`).
 - `src/test/api/route-guards.test.ts` walks every API route: 401 without a session, 404 across sellers, 403 on admin routes. A new `[param]` route needs a body in `src/test/route-guards/<module>.guard.ts`.
-- `src/test/platform/` checks the security headers, that `.env.example` is complete, and that every cron route is scheduled in `vercel.json`.
+- `src/test/platform/` checks the security headers, that `.env.example` is complete, and that every cron route is scheduled once (daily ones in `vercel.json`, frequent ones in the GitHub scheduler).
 
 "Done" for any change: `npm test`, `npm run typecheck`, `npm run lint` and `MONGODB_URI= npm run build` all pass.
 
 ## Scheduled jobs
 
-Vercel Cron calls these with `Authorization: Bearer $CRON_SECRET` (schedules in [`vercel.json`](vercel.json), details in [docs/DEPLOY.md](docs/DEPLOY.md#5-cron-jobs)):
-channel send retries, the order confirmation SLA (auto-cancel), courier tracking sync, overdue COD
-alerts, notification emails and digests, and monthly billing.
+Each job is a `/api/cron/*` route called with `Authorization: Bearer $CRON_SECRET`. Two free schedulers
+(details in [docs/DEPLOY.md](docs/DEPLOY.md#5-cron-jobs)):
+
+- **Vercel Cron** ([`vercel.json`](vercel.json)), once a day: overdue COD alerts, the email digest, monthly billing.
+- **GitHub Actions** ([`.github/workflows/scheduler.yml`](.github/workflows/scheduler.yml)), every 5/15/30 min:
+  channel send retries, notification emails, the order confirmation SLA (auto-cancel), courier tracking sync.
+  Switch it on by adding the `APP_URL` variable and the `CRON_SECRET` secret under the repo's
+  Settings → Secrets and variables → Actions.
 
 ## Project structure
 

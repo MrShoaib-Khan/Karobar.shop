@@ -133,7 +133,7 @@ All phases are built and merged on `main`. `npm test` (631 tests), `tsc`, `eslin
 **Known gaps / founder decisions before launch:**
 - Legal review of `/privacy` and `/terms` (drafts), and the Atlas region written into `/privacy`.
 - Real prices per seller (plans are custom; the landing page says "talk to us").
-- Vercel plan: the 5/15/30-minute crons need Pro (or an external scheduler).
+- Scheduled jobs (decided 2026-12-10): free setup. Daily jobs on Vercel Cron; the 5/15/30-minute jobs on GitHub Actions (`.github/workflows/scheduler.yml`), switched on by adding `APP_URL` + `CRON_SECRET` in the repo's Actions settings (docs/DEPLOY.md §5).
 - EasyPaisa is hidden until there is a merchant API (or a decision to offer screenshot-only EasyPaisa).
 - Refunds to JazzCash are manual (seller marks them done) until wallet APIs are available.
 - `next dev` reload loop seen during the build was a stale Turbopack dev cache — `npm run dev:clean` fixes it (README → Troubleshooting).

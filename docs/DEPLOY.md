@@ -59,22 +59,24 @@ Keep admin accounts to the founders: admins can open any seller account (every s
 
 ## 5. Cron jobs
 
-`vercel.json` schedules every `/api/cron/*` route. Vercel calls each with `GET` and `Authorization: Bearer $CRON_SECRET`; all jobs are idempotent (safe to re-run or run late). Times are UTC (Pakistan = UTC+5).
+Every `/api/cron/*` route is called with `Authorization: Bearer $CRON_SECRET`; all jobs are idempotent (safe to re-run or run late). Times are UTC (Pakistan = UTC+5). Two schedulers, both free:
+
+- **Vercel Cron** (`vercel.json`) runs the three **daily** jobs. Vercel Hobby allows only once-a-day crons, so nothing more frequent may go there or the deploy fails.
+- **GitHub Actions** (`.github/workflows/scheduler.yml`) runs the **5/15/30-minute** jobs. Free for a public repository. To switch it on, in GitHub → the repo's **Settings → Secrets and variables → Actions** add the variable `APP_URL` (the live site, e.g. `https://karobar.shop`) and the secret `CRON_SECRET` (the same value as on Vercel). Until both exist, runs skip quietly. **Actions → Scheduled jobs → Run workflow** runs any job (daily ones too) by hand. GitHub can start runs a few minutes late, and it pauses schedules after 60 days without commits (re-enable from the Actions tab). On Vercel Pro you can move the frequent jobs back into `vercel.json` instead.
 
 | Path | Schedule | What it does | From |
 |---|---|---|---|
-| `/api/cron/channels/retry` | every 5 min | Retries failed WhatsApp/Instagram sends whose backoff has passed | Phase 2A |
-| `/api/cron/orders/sla` | every 15 min | Cancels orders still **pending** past `confirmBy` (seller SLA, default 24h): restock, refund record if prepaid, seller notification. Sellers can switch it off (Settings → Orders) | Phase 4C |
-| `/api/cron/shipping/sync` | every 30 min | Polls couriers for active shipments, maps statuses to orders, cancels bookings of cancelled orders | Phase 3A |
-| `/api/cron/notifications/emails` | every 5 min | Sends queued notification emails | Phase 4A |
-| `/api/cron/payments/cod-overdue` | daily 04:00 (09:00 PKT) | Alerts sellers once per `cod_expected` entry still unpaid after the courier's payout cycle | Phase 4C |
-| `/api/cron/notifications/digest` | daily 03:00 (08:00 PKT) | Daily email digest for sellers who opted in | Phase 4A |
-| `/api/cron/billing/monthly` | daily 00:30 (05:30 PKT) | Plan changes, monthly charges, invoices on the 1st, overdue marking, invite expiry. Missed the 1st? Call it with `?month=2026-11` to issue that finished month (already-billed sellers are skipped) | Phase 4B |
+| `/api/cron/channels/retry` | every 5 min (GitHub) | Retries failed WhatsApp/Instagram sends whose backoff has passed | Phase 2A |
+| `/api/cron/orders/sla` | every 15 min (GitHub) | Cancels orders still **pending** past `confirmBy` (seller SLA, default 24h): restock, refund record if prepaid, seller notification. Sellers can switch it off (Settings → Orders) | Phase 4C |
+| `/api/cron/shipping/sync` | every 30 min (GitHub) | Polls couriers for active shipments, maps statuses to orders, cancels bookings of cancelled orders | Phase 3A |
+| `/api/cron/notifications/emails` | every 5 min (GitHub) | Sends queued notification emails | Phase 4A |
+| `/api/cron/payments/cod-overdue` | daily 04:00 (09:00 PKT, Vercel) | Alerts sellers once per `cod_expected` entry still unpaid after the courier's payout cycle | Phase 4C |
+| `/api/cron/notifications/digest` | daily 03:00 (08:00 PKT, Vercel) | Daily email digest for sellers who opted in | Phase 4A |
+| `/api/cron/billing/monthly` | daily 00:30 (05:30 PKT, Vercel) | Plan changes, monthly charges, invoices on the 1st, overdue marking, invite expiry. Missed the 1st? Call it with `?month=2026-11` to issue that finished month (already-billed sellers are skipped) | Phase 4B |
 
 Notes:
 
-- `src/test/platform/vercel-crons.test.ts` fails if a cron route exists without a schedule.
-- **Vercel Hobby** runs crons at most once a day. The 5/15/30-minute jobs need **Pro**; on Hobby, call them from an external scheduler (e.g. cron-job.org or a GitHub Action) with the same `Authorization` header.
+- `src/test/platform/vercel-crons.test.ts` fails if a cron route has no schedule, is scheduled twice, or if `vercel.json` gets a more-than-daily cron.
 - Run one by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://karobar.shop/api/cron/orders/sla` → `{ success: true, data: { checked, cancelled, … } }`.
 
 ## 6. WhatsApp and Instagram (Meta)

@@ -1,0 +1,82 @@
+name: Scheduled jobs
+
+# Free scheduler for the frequent /api/cron jobs. Vercel Hobby runs crons at most once a day, so
+# the daily jobs stay in vercel.json and the 5/15/30-minute ones run from here (GitHub Actions is
+# free for public repositories). Every job is idempotent, so a late or repeated run is harmless.
+#
+# Turn it on in GitHub → Settings → Secrets and variables → Actions:
+#   - variable APP_URL      the live site, e.g. https://karobar.shop
+#   - secret   CRON_SECRET  the same value as CRON_SECRET on Vercel
+# Until both exist every run skips quietly. Run a job by hand from the Actions tab ("Run workflow").
+#
+# GitHub may start scheduled runs a few minutes late when it is busy, and it pauses schedules in a
+# public repository after 60 days without commits (re-enable it from the Actions tab).
+# Logs are public: only the HTTP status of each call is printed, never the response.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *" # channels/retry, notifications/emails
+    - cron: "7,22,37,52 * * * *" # orders/sla (every 15 min)
+    - cron: "11,41 * * * *" # shipping/sync (every 30 min)
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run now
+        type: choice
+        default: all-frequent
+        options:
+          - all-frequent
+          - channels/retry
+          - notifications/emails
+          - orders/sla
+          - shipping/sync
+          - payments/cod-overdue
+          - notifications/digest
+          - billing/monthly
+
+permissions: {}
+
+concurrency:
+  group: scheduler-${{ github.event.schedule || inputs.job }}
+  cancel-in-progress: false
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the jobs that are due
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          JOB: ${{ inputs.job }}
+        run: |
+          set -uo pipefail
+          if [ -z "${APP_URL:-}" ] || [ -z "${CRON_SECRET:-}" ]; then
+            echo "::notice::Scheduler is off: add the APP_URL variable and the CRON_SECRET secret to turn it on."
+            exit 0
+          fi
+          case "${SCHEDULE:-}" in
+            "*/5 * * * *") paths="channels/retry notifications/emails" ;;
+            "7,22,37,52 * * * *") paths="orders/sla" ;;
+            "11,41 * * * *") paths="shipping/sync" ;;
+            "")
+              if [ "${JOB:-all-frequent}" = "all-frequent" ]; then
+                paths="channels/retry notifications/emails orders/sla shipping/sync"
+              else
+                paths="$JOB"
+              fi ;;
+            *) echo "::error::No jobs mapped to schedule '$SCHEDULE'"; exit 1 ;;
+          esac
+          failed=0
+          for p in $paths; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 --retry 2 --retry-delay 15 \
+              -X POST -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron/$p") || code=000
+            echo "$p → HTTP $code"
+            if [ "$code" != "200" ]; then
+              echo "::error::/api/cron/$p answered HTTP $code (details are in the Vercel logs)"
+              failed=1
+            fi
+          done
+          exit $failed

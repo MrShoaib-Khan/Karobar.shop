@@ -2,10 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["bom1"],
   "crons": [
-    { "path": "/api/cron/channels/retry", "schedule": "*/5 * * * *" },
-    { "path": "/api/cron/orders/sla", "schedule": "*/15 * * * *" },
-    { "path": "/api/cron/shipping/sync", "schedule": "*/30 * * * *" },
-    { "path": "/api/cron/notifications/emails", "schedule": "*/5 * * * *" },
     { "path": "/api/cron/payments/cod-overdue", "schedule": "0 4 * * *" },
     { "path": "/api/cron/notifications/digest", "schedule": "0 3 * * *" },
     { "path": "/api/cron/billing/monthly", "schedule": "30 0 * * *" }
