@@ -31,6 +31,7 @@ import { cn } from "@/lib/cn";
 import { apiGet } from "@/lib/fetcher";
 import type { SellerDetailDTO } from "@/services/admin/sellers";
 import { paymentMethodLabel, planSummary } from "@/services/billing/labels";
+import { CHANNEL_LABELS, type ChannelType } from "@/constants/channels";
 import { BUSINESS_CATEGORY_LABELS, type BusinessCategory } from "@/constants/users";
 
 import { ActivityItem } from "./ActivityItem";
@@ -284,15 +285,15 @@ export default function SellerDetailPage() {
           {!deleted && (
             <div className="flex items-center gap-2">
               {s.status === "active" ? (
-                <Button size="lg" className="flex-1 lg:flex-none" loading={sw.isPending} onClick={() => sw.mutate(s.id)}>
+                <Button size="lg" className="min-w-0 flex-1 px-3 lg:flex-none lg:px-5" loading={sw.isPending} onClick={() => sw.mutate(s.id)}>
                   Switch in <ArrowRight size={17} aria-hidden />
                 </Button>
               ) : s.status === "suspended" ? (
-                <Button size="lg" className="flex-1 lg:flex-none" onClick={() => setDialog("reactivate")}>
+                <Button size="lg" className="min-w-0 flex-1 px-3 lg:flex-none lg:px-5" onClick={() => setDialog("reactivate")}>
                   Reactivate
                 </Button>
               ) : null}
-              <Button variant="secondary" size="lg" className="flex-1 lg:flex-none" icon={<MessageSquare size={17} aria-hidden />} onClick={() => setDialog("message")}>
+              <Button variant="secondary" size="lg" className="min-w-0 flex-1 px-3 lg:flex-none lg:px-5" icon={<MessageSquare size={17} aria-hidden />} onClick={() => setDialog("message")}>
                 Message
               </Button>
               <MoreMenu
@@ -430,7 +431,7 @@ export default function SellerDetailPage() {
                   <Row label="Category">{s.category ? (BUSINESS_CATEGORY_LABELS[s.category as BusinessCategory] ?? s.category) : "—"}</Row>
                   <Row label="Address">{s.address || "—"}</Row>
                   <Row label="Setup">{s.onboarding.completed ? "Done" : `At “${humanize(s.onboarding.step)}”`}</Row>
-                  <Row label="Channels">{d.usage.channels.length ? d.usage.channels.map((c) => `${humanize(c.type)} (${c.status})`).join(", ") : "None"}</Row>
+                  <Row label="Channels">{d.usage.channels.length ? d.usage.channels.map((c) => `${CHANNEL_LABELS[c.type as ChannelType] ?? humanize(c.type)} (${c.status})`).join(", ") : "None"}</Row>
                   <Row label="Joined">{formatDate(s.createdAt)}</Row>
                   <Row label="Last login">{s.lastLoginAt ? formatDateTime(s.lastLoginAt) : "Never"}</Row>
                 </dl>
