@@ -7,11 +7,24 @@
  *   BASE_URL=http://localhost:3310 node scripts/e2e/seed-demo-data.mjs
  *   BASE_URL=http://localhost:3310 node scripts/e2e/phase3-journey.mjs
  *
+ * Against a production build (NEXT_MODE=start ENABLE_MOCK_COURIER_ACTIONS=1 restart-dev.sh) pass
+ * SERVER_LOG=$TMPDIR/karobar-dev.log so the OTP codes can be read from the console SMS log.
+ *
  * Every step checks the three modules together: the order's status and money, stock, the ledger
  * (cod expected / received, charges, refunds, net payable), notifications and the customer's risk.
  * Never point this at a real database.
  */
+import { readFileSync } from "node:fs";
+
 import { BASE, Client, check, leakedKeys, pngFile, section, summary } from "./lib.mjs";
+
+/** OTP code: devCode on a dev server, else the console SMS line in SERVER_LOG (production build). */
+function codeFor(res, phoneE164) {
+  if (res?.devCode) return res.devCode;
+  const log = process.env.SERVER_LOG ? readFileSync(process.env.SERVER_LOG, "utf8") : "";
+  return log.split("\n").filter((l) => l.includes(`[sms:console] to ${phoneE164}`)).at(-1)?.match(/\b(\d{6})\b/)?.[1];
+}
+const e164 = (local) => `+92${local.replace(/\D/g, "").slice(1)}`;
 
 const rnd = () => String(Math.floor(1_000_000 + Math.random() * 8_999_999));
 const ip = () => `10.${30 + Math.floor(Math.random() * 200)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
@@ -63,11 +76,12 @@ async function advance(shipmentId, ...steps) {
 }
 
 /** Customer on the public tracking page: OTP → verified session (cookie scoped to this order). */
-async function customerFor(token) {
+async function customerFor(token, phoneE164) {
   const c = new Client("customer", { "x-forwarded-for": ip() });
   const otp = must(await c.post(`/api/track/${token}/otp`), "track otp");
-  check("OTP code in dev response", /^\d{6}$/.test(otp?.devCode ?? ""), otp);
-  must(await c.post(`/api/track/${token}/verify`, { code: otp.devCode }), "track verify");
+  const code = codeFor(otp, phoneE164);
+  check("OTP code available (dev response or server log)", /^\d{6}$/.test(code ?? ""), otp);
+  must(await c.post(`/api/track/${token}/verify`, { code }), "track verify");
   return c;
 }
 
@@ -151,7 +165,7 @@ check("tracking: no pay link on a paid COD order", view.payment === null, view.p
 const anonReturn = await anon.post(`/api/track/${token1}/returns`, { items: [{ orderItemId: o1.items[0].id, quantity: 1 }], reason: "damaged", resolution: "refund" });
 check("return without OTP → 401", anonReturn.status === 401, anonReturn.status);
 
-const customer = await customerFor(token1);
+const customer = await customerFor(token1, o1.customer.phone);
 const form = new FormData();
 form.append("data", JSON.stringify({ items: [{ orderItemId: o1.items[0].id, quantity: 1 }], reason: "damaged", description: "Stitching torn on the sleeve", resolution: "refund", refundAccount: { method: "jazzcash", accountTitle: "Sana Malik", accountNumber: "03001234567" } }));
 form.append("photos", pngFile("torn.png"));
@@ -314,19 +328,24 @@ must(await seller.patch("/api/agent/settings", { enabled: true, canCreateOrders:
 must(await seller.post("/api/channels/whatsapp/connect", { mode: "demo" }), "connect whatsapp demo");
 const lawn = must(await seller.get("/api/products?limit=50"), "products").items.find((p) => p.name === "Printed Lawn 2pc");
 const from = `0300${rnd()}`;
-const say = (text) => seller.post("/api/channels/whatsapp/simulate", { from, name: "Nadia Khan", kind: "text", text }).then((r) => must(r, `simulate ${text.slice(0, 20)}`));
-let sim = await say("order karna hai");
-await say("Product: Printed Lawn 2pc x1\nNaam: Nadia Khan\nAddress: House 3, Street 9, Gulberg III\nCity: Lahore");
-sim = await say("haan");
-const conv = must(await seller.get(`/api/conversations/${sim.conversationId}`), "conversation");
-const agentOrderId = conv.orders?.[0]?.id;
-check("agent booked an order", Boolean(agentOrderId) && Boolean(lawn), conv.orders);
-if (agentOrderId) {
-  must(await seller.post(`/api/orders/${agentOrderId}/status`, { to: "confirmed" }), "confirm agent order");
-  const sa = must(await seller.post("/api/shipping/book", { orderId: agentOrderId }), "book agent order");
-  await advance(sa.id, "picked_up", "in_transit", "out_for_delivery", "delivered");
-  const ao = await order(agentOrderId);
-  check("agent order delivered + paid, COD expected", ao.status === "delivered" && ao.paymentStatus === "paid" && (await ledgerFor(ao.orderNumber)).some((e) => e.type === "cod_expected" && e.status === "pending"), ao.status);
+const say = (text) => seller.post("/api/channels/whatsapp/simulate", { from, name: "Nadia Khan", kind: "text", text });
+const first = await say("order karna hai");
+if (first.status === 404) {
+  console.log("  (skipped: the WhatsApp simulator only runs on a dev server)");
+} else {
+  must(first, "simulate order intent");
+  must(await say("Product: Printed Lawn 2pc x1\nNaam: Nadia Khan\nAddress: House 3, Street 9, Gulberg III\nCity: Lahore"), "simulate order form");
+  const sim = must(await say("haan"), "simulate confirm");
+  const conv = must(await seller.get(`/api/conversations/${sim.conversationId}`), "conversation");
+  const agentOrderId = conv.orders?.[0]?.id;
+  check("agent booked an order", Boolean(agentOrderId) && Boolean(lawn), conv.orders);
+  if (agentOrderId) {
+    must(await seller.post(`/api/orders/${agentOrderId}/status`, { to: "confirmed" }), "confirm agent order");
+    const sa = must(await seller.post("/api/shipping/book", { orderId: agentOrderId }), "book agent order");
+    await advance(sa.id, "picked_up", "in_transit", "out_for_delivery", "delivered");
+    const ao = await order(agentOrderId);
+    check("agent order delivered + paid, COD expected", ao.status === "delivered" && ao.paymentStatus === "paid" && (await ledgerFor(ao.orderNumber)).some((e) => e.type === "cod_expected" && e.status === "pending"), ao.status);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -335,7 +354,7 @@ section("11. Seller isolation on Phase 3 routes");
 const intruder = new Client("intruder", { "x-forwarded-for": ip() });
 const phone = `0333${rnd()}`;
 const otp = must(await intruder.post("/api/auth/otp/request", { phone, purpose: "signup" }), "intruder otp");
-must(await intruder.post("/api/auth/otp/verify", { purpose: "signup", phone, code: otp.devCode, fullName: "Other Seller", businessName: "Other Shop", email: `other${rnd()}@example.com`, password: "Secret123" }), "intruder signup");
+must(await intruder.post("/api/auth/otp/verify", { purpose: "signup", phone, code: codeFor(otp, e164(phone)), fullName: "Other Seller", businessName: "Other Shop", email: `other${rnd()}@example.com`, password: "Secret123" }), "intruder signup");
 const probes = [
   ["GET", `/api/orders/${o1.id}`],
   ["GET", `/api/shipping/orders/${o1.id}`],
