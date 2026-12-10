@@ -69,3 +69,13 @@ describe("Invite", () => {
     expect(invite.expiresAt.getTime()).toBeGreaterThan(Date.now());
   });
 });
+
+describe("models index", () => {
+  it("registers every Phase 3 model", async () => {
+    const models = await import("./index");
+    for (const name of ["Shipment", "ShippingSettings", "Payment", "PaymentSettings", "CodRemittance", "LedgerEntry", "Refund", "ReturnRequest", "ReturnPolicy", "Claim"]) {
+      expect(models, name).toHaveProperty(name);
+      expect(mongoose.models[name], name).toBeDefined();
+    }
+  });
+});
