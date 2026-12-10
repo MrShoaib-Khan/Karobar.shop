@@ -19,7 +19,7 @@ import { runInTransaction } from "../inventory/transaction";
 import { createRefund, refundBalance } from "../refunds";
 import { audit, loadSellerOrder, oid, type Oid, type ServiceOptions } from "../returns/common";
 
-import { ORDER_ERROR_CODES, ORDER_LOCKED_MESSAGE } from ".";
+import { COURIER_BOOKED_MESSAGE, ORDER_ERROR_CODES, ORDER_LOCKED_MESSAGE } from ".";
 import { itemLabel } from "./format";
 import { toOrderDTO } from "./serialize";
 
@@ -43,6 +43,8 @@ export async function partialCancelOrder(sellerId: Oid, orderId: string, input: 
     if (!isBeforePickup(order)) {
       throw new HttpError(409, `${ORDER_LOCKED_MESSAGE}. Cancel the whole order instead (the courier charges for the return).`, { code: ORDER_ERROR_CODES.ORDER_LOCKED });
     }
+    // The booked parcel would still ask the rider to collect the old total.
+    if (order.shipmentId) throw new HttpError(409, COURIER_BOOKED_MESSAGE, { code: ORDER_ERROR_CODES.COURIER_BOOKED });
 
     // Combine repeated lines, then check every quantity against the order.
     const wanted = new Map<string, number>();

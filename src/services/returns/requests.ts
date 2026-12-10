@@ -513,7 +513,7 @@ export async function getOrderReturns(sellerId: Oid, orderId: string): Promise<O
     paid: balance.paid,
     markedFake: (customer?.fakeOrderIds ?? []).some((x) => x.equals(order._id)),
     trackUrl: trackPath(order),
-    canPartialCancel: ["pending", "confirmed", "processing"].includes(order.status) && !order.pickedUpAt && order.items.reduce((n, i) => n + i.quantity, 0) > 1,
+    canPartialCancel: ["pending", "confirmed", "processing"].includes(order.status) && !order.pickedUpAt && !order.shipmentId && order.items.reduce((n, i) => n + i.quantity, 0) > 1,
     canReportCourierProblem: shipped && order.status !== "cancelled",
   };
 }

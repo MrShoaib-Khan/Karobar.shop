@@ -67,7 +67,12 @@ export const ORDER_ERROR_CODES = {
   ORDER_LOCKED: "ORDER_LOCKED",
   RTO_WARNING: "RTO_WARNING",
   ORDER_CHANGED: "ORDER_CHANGED",
+  COURIER_BOOKED: "COURIER_BOOKED",
 } as const;
+
+export const COURIER_BOOKED_MESSAGE = "A courier is booked for this order. Cancel the booking first (it's free before pickup), make the change, then book again.";
+/** Order changes that would make the booked parcel wrong (cash to collect, weight, address). */
+const PARCEL_FIELDS = ["items", "total", "paymentMethod", "address", "customer"] as const;
 
 export const ORDER_LOCKED_MESSAGE = "Order is in transit — no changes possible";
 export const RTO_WARNING_MESSAGE = "This order is in transit. Cancellation will result in RTO charges.";
@@ -556,6 +561,10 @@ export async function updateOrder(sellerId: Oid, orderId: string, input: UpdateO
     });
     const changes = diffChanges(before, after, Object.keys(before) as (keyof typeof before)[]);
     if (!Object.keys(changes).length) return toOrderDTO(order);
+    // The booked parcel carries the cash to collect, the weight and the address: they must match.
+    if (order.shipmentId && PARCEL_FIELDS.some((f) => f in changes)) {
+      throw new HttpError(409, COURIER_BOOKED_MESSAGE, { code: ORDER_ERROR_CODES.COURIER_BOOKED });
+    }
 
     const res = await Order.updateOne(
       { _id: order._id, sellerId: oid(sellerId), status: order.status, pickedUpAt: null },
