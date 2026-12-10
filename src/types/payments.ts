@@ -72,6 +72,11 @@ export interface OrderPaymentsDTO {
   payments: PaymentDTO[];
   payUrl: string;
   messages: { share: string; requestRemaining: string | null };
+  /**
+   * Cash on delivery collected by a courier: what the courier still owes the seller for this
+   * order (the customer has already paid — see services/payments/cod.ts). Null when none.
+   */
+  courierCash: { courierName: string; amount: number; outstanding: number; dueAt: string | null; overdue: boolean } | null;
 }
 
 export interface RecordPaymentResultDTO {

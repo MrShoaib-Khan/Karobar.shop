@@ -5,6 +5,8 @@ import { notFound, paginated, toObjectId } from "@/lib/api";
 import type { Actor } from "@/lib/audit";
 import { connectDB } from "@/lib/db";
 import { appBaseUrl } from "@/lib/payments";
+import { courierName } from "@/constants/couriers";
+import { LedgerEntry, type ILedgerEntry } from "@/models/LedgerEntry";
 import { Order, type IOrder } from "@/models/Order";
 import { Payment, type IPayment } from "@/models/Payment";
 import { User } from "@/models/User";
@@ -12,7 +14,7 @@ import { formatRs } from "@/services/orders/format";
 import type { OrderPaymentsDTO, PaymentListDTO, RecordPaymentResultDTO } from "@/types/payments";
 import { paymentListQuerySchema, type MarkPaidInput } from "@/validators/payments";
 
-import { oid } from "../ledger/entries";
+import { codDueAt, oid, outstandingOf } from "../ledger/entries";
 
 import { recordPayment } from "./record";
 import { dueOf, overpaidOf, toPaymentDTO } from "./serialize";
@@ -57,10 +59,13 @@ export async function getOrderPayments(sellerId: Oid, orderId: string, origin?: 
   await connectDB();
   const order = await Order.findOne({ _id: toObjectId(orderId, "Order"), sellerId: oid(sellerId) }).lean<IOrder>();
   if (!order) throw notFound("Order not found");
-  const [payments, seller] = await Promise.all([
+  const [payments, seller, codEntry] = await Promise.all([
     Payment.find({ sellerId: oid(sellerId), orderId: order._id }).sort({ createdAt: -1 }).limit(50).lean<IPayment[]>(),
     User.findById(order.sellerId, { businessName: 1 }).lean(),
+    LedgerEntry.findOne({ sellerId: oid(sellerId), orderId: order._id, type: "cod_expected", status: { $ne: "cancelled" } }).sort({ occurredAt: -1 }).lean<ILedgerEntry>(),
   ]);
+  const codDue = codEntry ? codDueAt(codEntry) : null;
+  const outstanding = codEntry ? outstandingOf(codEntry) : 0;
   const payUrl = `${appBaseUrl(origin)}/pay/${order.publicToken}`;
   return {
     orderId: order._id.toString(),
@@ -75,6 +80,15 @@ export async function getOrderPayments(sellerId: Oid, orderId: string, origin?: 
     payments: payments.map((p) => toPaymentDTO(p, order)),
     payUrl,
     messages: paymentMessages(order, seller?.businessName || "our shop", payUrl),
+    courierCash: codEntry
+      ? {
+          courierName: codEntry.courier ? courierName(codEntry.courier) : "Courier",
+          amount: codEntry.amount,
+          outstanding,
+          dueAt: codDue ? codDue.toISOString() : null,
+          overdue: outstanding > 0 && codDue !== null && codDue.getTime() < Date.now(),
+        }
+      : null,
   };
 }
 

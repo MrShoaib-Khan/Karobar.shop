@@ -9,7 +9,8 @@ import { useOrderPayments } from "@/components/payments/hooks";
 import { RECORD_STATUS_LABEL, paymentSourceLabel } from "@/components/payments/labels";
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, SkeletonText, StatusBadge, useToast } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { formatDateTime, formatRs } from "@/services/orders/format";
+import { PAYMENT_METHOD_LABELS } from "@/constants/payments";
+import { formatDate, formatDateTime, formatRs } from "@/services/orders/format";
 import type { OrderDTO } from "@/types/order";
 import type { PaymentDTO } from "@/types/payments";
 
@@ -30,7 +31,7 @@ export default function PaymentPanel({ order }: { order: OrderDTO }) {
   if (query.isLoading) {
     return (
       <Card>
-        <CardHeader title="Collect payment" />
+        <CardHeader title="Payment" />
         <CardBody>
           <SkeletonText lines={3} />
         </CardBody>
@@ -48,6 +49,9 @@ export default function PaymentPanel({ order }: { order: OrderDTO }) {
   const toCheck = data.payments.filter((p) => p.status === "submitted");
   const history = data.payments.filter((p) => p.status !== "submitted" && p.status !== "pending");
   const cancelled = order.status === "cancelled";
+  const closed = cancelled || order.status === "returned";
+  const cod = data.paymentMethod === "cod";
+  const cash = data.courierCash;
   const pct = data.total > 0 ? Math.min(100, Math.round((data.amountPaid / data.total) * 100)) : 0;
 
   const copy = async () => {
@@ -63,8 +67,34 @@ export default function PaymentPanel({ order }: { order: OrderDTO }) {
 
   return (
     <Card>
-      <CardHeader title="Collect payment" action={toCheck.length > 0 ? <Badge tone="blue" dot>{toCheck.length} to check</Badge> : undefined} />
+      <CardHeader
+        title="Payment"
+        description={PAYMENT_METHOD_LABELS[data.paymentMethod]}
+        action={toCheck.length > 0 ? <Badge tone="blue" dot>{toCheck.length} to check</Badge> : <StatusBadge status={data.paymentStatus} />}
+      />
       <CardBody className="space-y-4">
+        {cod && data.amountPaid === 0 && !closed && (
+          <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+            The rider collects <span className="font-semibold text-slate-900">{formatRs(data.due)}</span> in cash on delivery.
+          </p>
+        )}
+        {cash && (
+          <p className={cn("rounded-xl px-3 py-2.5 text-sm", cash.outstanding === 0 ? "bg-emerald-50 text-emerald-900" : cash.overdue ? "bg-red-50 text-red-900" : "bg-amber-50 text-amber-900")}>
+            {cash.outstanding === 0 ? (
+              <>
+                <span className="font-semibold">{cash.courierName} paid you</span> the {formatRs(cash.amount)} the customer paid on delivery.
+              </>
+            ) : (
+              <>
+                <span className="font-semibold">
+                  {cash.courierName} owes you {formatRs(cash.outstanding)}
+                </span>{" "}
+                — the customer paid the rider. {cash.dueAt ? `${cash.overdue ? "It was due" : "Expected by"} ${formatDate(cash.dueAt)}.` : ""}
+              </>
+            )}
+          </p>
+        )}
+        {(!cod || data.amountPaid > 0) && (
         <div>
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="text-slate-500">
@@ -81,7 +111,9 @@ export default function PaymentPanel({ order }: { order: OrderDTO }) {
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Paid so far">
             <div className={cn("h-full rounded-full", pct >= 100 ? "bg-emerald-500" : "bg-amber-400")} style={{ width: `${pct}%` }} />
           </div>
+          {data.amountRefunded > 0 && <p className="mt-2 text-sm text-slate-500">Refunded to the customer: <span className="font-semibold text-slate-900">{formatRs(data.amountRefunded)}</span></p>}
         </div>
+        )}
 
         {toCheck.length > 0 && (
           <ul className="space-y-2">
@@ -121,7 +153,7 @@ export default function PaymentPanel({ order }: { order: OrderDTO }) {
           </ul>
         )}
 
-        {!cancelled && (
+        {!closed && !(cod && data.amountPaid === 0) && (
           <div className="space-y-2 border-t border-slate-100 pt-4">
             {data.due > 0 && (
               <div className="flex gap-2">
