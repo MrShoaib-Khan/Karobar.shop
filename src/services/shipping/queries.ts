@@ -54,9 +54,17 @@ function shipmentTabFilter(tab: Exclude<ShippingTab, "to_book">): Record<string,
     case "in_transit":
       return { isActive: true, status: { $in: IN_TRANSIT_STATUSES } };
     case "problems":
-      return { isActive: true, $or: [{ status: { $in: PROBLEM_STATUSES } }, { weightAdjustment: { $gt: 0 }, status: { $in: IN_TRANSIT_STATUSES } }] };
+      // A lost parcel stays a problem until the courier decides its claim.
+      return {
+        isActive: true,
+        $or: [
+          { status: { $in: PROBLEM_STATUSES.filter((st) => st !== "lost") } },
+          { status: "lost", claimResolvedAt: null },
+          { weightAdjustment: { $gt: 0 }, status: { $in: IN_TRANSIT_STATUSES } },
+        ],
+      };
     case "delivered":
-      return { status: { $in: DONE_STATUSES } };
+      return { $or: [{ status: { $in: DONE_STATUSES } }, { status: "lost", claimResolvedAt: { $ne: null } }] };
   }
 }
 

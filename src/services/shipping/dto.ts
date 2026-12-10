@@ -70,11 +70,13 @@ export interface ShipmentDTO {
   needsDecision: boolean;
   /** Plain-language problem, if any. */
   problem: string | null;
+  /** Courier claim on this parcel (lost / damaged), if any. */
+  claimStatus: "open" | "filed" | "reimbursed" | "rejected" | null;
   createdAt: string;
   updatedAt: string;
 }
 
-export function shipmentProblem(s: Pick<IShipment, "status" | "weightAdjustment" | "billedWeightGrams" | "declaredWeightGrams" | "reattempt" | "returnAcceptedAt">): string | null {
+export function shipmentProblem(s: Pick<IShipment, "status" | "weightAdjustment" | "billedWeightGrams" | "declaredWeightGrams" | "reattempt" | "returnAcceptedAt" | "claimStatus">): string | null {
   switch (s.status) {
     case "failed_attempt":
       return "Delivery attempt failed — the courier will try again";
@@ -85,6 +87,9 @@ export function shipmentProblem(s: Pick<IShipment, "status" | "weightAdjustment"
     case "returning":
       return "Parcel is coming back to you";
     case "lost":
+      if (s.claimStatus === "reimbursed") return null;
+      if (s.claimStatus === "rejected") return null;
+      if (s.claimStatus === "open" || s.claimStatus === "filed") return "Lost — your claim is waiting for the courier's decision";
       return "The courier reported this parcel lost — open a claim";
     default:
       break;
@@ -142,6 +147,7 @@ export function toShipmentDTO(s: IShipment): ShipmentDTO {
     canRequestPickup: s.isActive !== false && s.status === "booked",
     needsDecision: (s.status === "ready_for_return" || s.status === "failed_attempt") && !s.returnAcceptedAt && !s.reattempt?.requestedAt,
     problem: shipmentProblem(s),
+    claimStatus: s.claimStatus ?? null,
     createdAt: iso(s.createdAt)!,
     updatedAt: iso(s.updatedAt)!,
   };

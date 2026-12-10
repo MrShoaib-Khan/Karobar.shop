@@ -1,5 +1,6 @@
 import { Schema, type HydratedDocument, type Types } from "mongoose";
 
+import { CLAIM_STATUSES, type ClaimStatus } from "@/constants/claims";
 import {
   COD_REMITTANCE_STATUSES,
   COURIERS,
@@ -38,6 +39,9 @@ export interface IShipment extends Timestamps {
   orderNumber?: string | null;
   /** False once the booking is cancelled; one active shipment per order (unique index). */
   isActive: boolean;
+  /** Courier claim for this parcel (lost / damaged): its status, and when the courier decided. */
+  claimStatus?: ClaimStatus | null;
+  claimResolvedAt?: Date | null;
   mode: ShipmentMode;
   /** null for self-delivery. */
   courier?: Courier | null;
@@ -125,6 +129,8 @@ const shipmentSchema = new Schema<IShipment>(
     orderId: { type: Schema.Types.ObjectId, ref: "Order", required: true },
     orderNumber: { type: String, default: null },
     isActive: { type: Boolean, default: true },
+    claimStatus: { type: String, enum: [...CLAIM_STATUSES, null], default: null },
+    claimResolvedAt: { type: Date, default: null },
     mode: { type: String, enum: SHIPMENT_MODES, default: "courier" },
     courier: { type: String, enum: COURIERS, default: null },
     provider: { type: String, default: "mock" },

@@ -59,6 +59,13 @@ export async function refreshDisputedFlag(sellerId: Oid, orderId: Types.ObjectId
   await Order.updateOne({ _id: orderId, sellerId: oid(sellerId) }, { $set: { disputed: claims + disputes > 0 } }, { session });
 }
 
+/** Keeps the parcel's claim status in step (the Shipping page moves settled lost parcels out of "Problems"). */
+async function syncShipmentClaim(claim: Pick<IClaim, "shipmentId">, status: IClaim["status"], now: Date, session: ClientSession) {
+  if (!claim.shipmentId) return;
+  const resolved = status === "reimbursed" || status === "rejected";
+  await Shipment.updateOne({ _id: claim.shipmentId }, { $set: { claimStatus: status, claimResolvedAt: resolved ? now : null } }, { session });
+}
+
 export async function createClaim(sellerId: Oid, input: CreateClaimInput, actor: Actor, options: ServiceOptions = {}): Promise<ClaimDTO> {
   const data = createClaimSchema.parse(input);
   await connectDB();
@@ -116,6 +123,7 @@ export async function createClaim(sellerId: Oid, input: CreateClaimInput, actor:
       { session }
     );
     if (data.type === "delivered_not_received") await recomputeRisk(sellerId, order.customerId, { session });
+    await syncShipmentClaim(claim, "open", now, session);
     return toClaimDTO(claim.toObject(), order);
   }, options.session);
 }
@@ -146,6 +154,7 @@ export async function fileClaim(sellerId: Oid, claimId: string, input: { courier
       { session, returnDocument: "after" }
     ).lean<IClaim>();
     if (!updated) throw new HttpError(409, "This claim was just changed. Refresh and try again.", { code: "INVALID_CLAIM_STATUS" });
+    await syncShipmentClaim(claim, "filed", now, session);
     const order = await Order.findById(claim.orderId, { orderNumber: 1 }, { session }).lean();
     return toClaimDTO(updated, order);
   });
@@ -216,6 +225,7 @@ export async function resolveClaim(
     if (!updated) throw new HttpError(409, "This claim was just changed. Refresh and try again.", { code: "INVALID_CLAIM_STATUS" });
     await Order.updateOne({ _id: claim.orderId }, { $push: { auditLog: audit(actor, `claim.${data.outcome}`, undefined, note) } }, { session });
     await refreshDisputedFlag(sellerId, claim.orderId, session);
+    await syncShipmentClaim(claim, data.outcome, now, session);
     return toClaimDTO(updated, order);
   });
 }

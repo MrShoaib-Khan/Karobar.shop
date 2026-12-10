@@ -21,7 +21,7 @@ const TABS: { value: ShippingTab; label: string }[] = [
   { value: "booked", label: "Awaiting pickup" },
   { value: "in_transit", label: "On the way" },
   { value: "problems", label: "Problems" },
-  { value: "delivered", label: "Delivered" },
+  { value: "delivered", label: "Done" },
 ];
 
 const EMPTY: Record<ShippingTab, { title: string; description: string }> = {
@@ -29,7 +29,7 @@ const EMPTY: Record<ShippingTab, { title: string; description: string }> = {
   booked: { title: "No parcels waiting for pickup", description: "Book a courier for your confirmed orders first." },
   in_transit: { title: "No parcels on the way", description: "Parcels appear here once the courier picks them up." },
   problems: { title: "No problems", description: "Failed deliveries, returns and weight disputes show up here." },
-  delivered: { title: "No deliveries yet", description: "Delivered and returned parcels are listed here." },
+  delivered: { title: "No finished parcels yet", description: "Delivered and returned parcels, and lost ones whose claim is settled, are listed here." },
 };
 
 function Check({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -115,7 +115,10 @@ function ShipmentRow({ s, tab, selected, onSelect }: { s: ShipmentDTO; tab: Ship
             {s.pickup.scheduledFor ? ` · pickup ${formatDate(s.pickup.scheduledFor)}` : ""}
           </p>
         )}
-        {(tab === "in_transit" || tab === "delivered") && latest && (
+        {tab === "delivered" && s.status === "lost" && s.claimStatus && (
+          <p className="text-xs text-slate-500">{s.claimStatus === "reimbursed" ? "Lost — the courier paid your claim" : "Lost — the courier rejected the claim"}</p>
+        )}
+        {(tab === "in_transit" || tab === "delivered") && latest && s.status !== "lost" && (
           <p className="truncate text-xs text-slate-500">
             {eventLabel(latest)} · {formatDateTime(latest.at)}
             {tab === "delivered" && s.codRemittance.status === "pending" && s.codRemittance.expectedAt ? ` · cash due ${formatDate(s.codRemittance.expectedAt)}` : ""}

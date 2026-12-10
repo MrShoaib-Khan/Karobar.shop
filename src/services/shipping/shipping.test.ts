@@ -32,6 +32,8 @@ import {
   syncShipments,
   updateShippingSettings,
 } from "./index";
+import { createClaim, resolveClaim } from "@/services/returns/claims";
+
 import { confirmedOrder, shippingSeller } from "./test-fixtures";
 
 afterEach(() => {
@@ -300,6 +302,25 @@ describe("tracking", () => {
     await advanceMockShipment(sellerId, shipment.id, { to: "in_transit", billedWeightGrams: 3000 });
     expect(await ledger(shipment.id, "weight_adjustment")).toHaveLength(1);
     expect((await listShipping(sellerId, { tab: "problems" })).shipments!.map((x) => x.id)).toContain(shipment.id);
+  });
+
+  it("a lost parcel leaves Problems once its claim is settled", async () => {
+    const { sellerId, shipment, actor } = await booked({ courier: "tcs" });
+    await advanceMockShipment(sellerId, shipment.id, { to: "picked_up" });
+    await advanceMockShipment(sellerId, shipment.id, { to: "lost" });
+    const ids = async (tab: "problems" | "delivered") => (await listShipping(sellerId, { tab })).shipments!.map((x) => x.id);
+    expect(await ids("problems")).toContain(shipment.id);
+
+    const claim = await createClaim(sellerId, { orderId: shipment.orderId, type: "lost_in_transit" }, actor);
+    let row = (await listShipping(sellerId, { tab: "problems" })).shipments!.find((x) => x.id === shipment.id)!;
+    expect(row).toMatchObject({ claimStatus: "open", problem: expect.stringMatching(/waiting for the courier/) });
+
+    await resolveClaim(sellerId, claim.id, { outcome: "reimbursed", amount: 1000 }, actor);
+    expect(await ids("problems")).not.toContain(shipment.id);
+    expect(await ids("delivered")).toContain(shipment.id);
+    row = (await listShipping(sellerId, { tab: "delivered" })).shipments!.find((x) => x.id === shipment.id)!;
+    expect(row).toMatchObject({ status: "lost", claimStatus: "reimbursed", problem: null });
+    expect((await listShipping(sellerId, { tab: "problems" })).counts.problems).toBe(0);
   });
 
   it("no adjustment when the billed weight isn't more than declared", async () => {
