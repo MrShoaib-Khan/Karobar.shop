@@ -1,6 +1,7 @@
 import { Schema, type HydratedDocument, type Types } from "mongoose";
 
 import { CHANNEL_TYPES, type ChannelType } from "@/constants/channels";
+import { RISK_LEVELS, type RiskLevel } from "@/constants/risk";
 
 import { addressSchema, defineModel, type IAddress, type Timestamps } from "./shared";
 
@@ -42,6 +43,13 @@ export interface ICustomer extends Timestamps {
   blockedAt?: Date | null;
   stats: ICustomerStats;
   anonymizedAt?: Date | null;
+  // --- Phase 3C risk fields (written by src/services/risk) ---
+  riskLevel: RiskLevel;
+  /** Why the score is what it is, e.g. { code: "refused", label: "Refused 2 parcels", points: 50 }. */
+  riskReasons: { code: string; label: string; points: number }[];
+  riskUpdatedAt?: Date | null;
+  /** Orders the seller marked as fake / no-show. */
+  fakeOrderIds: Types.ObjectId[];
 }
 
 export type CustomerDoc = HydratedDocument<ICustomer>;
@@ -93,6 +101,13 @@ const customerSchema = new Schema<ICustomer>(
       lastOrderAt: { type: Date, default: null },
     },
     anonymizedAt: { type: Date, default: null },
+    riskLevel: { type: String, enum: RISK_LEVELS, default: "low" },
+    riskReasons: {
+      type: [new Schema({ code: { type: String, required: true }, label: { type: String, required: true }, points: { type: Number, required: true } }, { _id: false })],
+      default: [],
+    },
+    riskUpdatedAt: { type: Date, default: null },
+    fakeOrderIds: { type: [{ type: Schema.Types.ObjectId, ref: "Order" }], default: [] },
   },
   { timestamps: true, versionKey: false }
 );

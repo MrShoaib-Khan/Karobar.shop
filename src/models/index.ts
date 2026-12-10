@@ -10,6 +10,7 @@ export * from "./Payment";
 export * from "./ReturnRequest";
 export * from "./Refund";
 export * from "./ReturnPolicy";
+export * from "./Claim";
 export * from "./Channel";
 export * from "./Conversation";
 export * from "./Message";

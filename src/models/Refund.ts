@@ -23,7 +23,19 @@ export interface IRefund extends Timestamps {
   markedBy?: IActor | null;
   ledgerEntryId?: Types.ObjectId | null;
   auditLog: IAuditEntry[];
+  // --- Phase 3C additions ---
+  /** Why the refund exists. */
+  source: RefundSource;
+  /** Item-level refund (partial delivery, one damaged item). */
+  items: { orderItemId: Types.ObjectId; name: string; quantity: number }[];
+  /** Paid back through the order's original (prepaid) method. Manual in V1: the seller enters the reference. */
+  toOriginalMethod: boolean;
+  failureReason?: string | null;
+  createdBy?: IActor | null;
 }
+
+export const REFUND_SOURCES = ["return", "cancellation", "partial_cancellation", "exchange_difference", "manual"] as const;
+export type RefundSource = (typeof REFUND_SOURCES)[number];
 
 export type RefundDoc = HydratedDocument<IRefund>;
 
@@ -46,6 +58,14 @@ const refundSchema = new Schema<IRefund>(
     markedBy: { type: actorSchema, default: null },
     ledgerEntryId: { type: Schema.Types.ObjectId, ref: "LedgerEntry", default: null },
     auditLog: { type: [auditEntrySchema], default: [] },
+    source: { type: String, enum: REFUND_SOURCES, default: "manual" },
+    items: {
+      type: [new Schema({ orderItemId: { type: Schema.Types.ObjectId, required: true }, name: { type: String, required: true }, quantity: { type: Number, required: true, min: 1 } }, { _id: false })],
+      default: [],
+    },
+    toOriginalMethod: { type: Boolean, default: false },
+    failureReason: { type: String, default: null },
+    createdBy: { type: actorSchema, default: null },
   },
   { timestamps: true, versionKey: false }
 );

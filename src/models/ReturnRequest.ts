@@ -53,6 +53,26 @@ export interface IReturnRequest extends Timestamps {
   statusHistory: { status: ReturnStatus; at: Date; by: IActor; note?: string }[];
   auditLog: IAuditEntry[];
   requestedBy: IActor;
+  // --- Phase 3C additions ---
+  /** What the customer asked for (`resolution` holds what the seller approved). */
+  requestedResolution?: ReturnResolution | null;
+  /** True for "delivered but not received" reports and other disputes. */
+  isDispute: boolean;
+  /** The item has to come back before the refund / exchange completes. */
+  requiresReturn: boolean;
+  /** Where to send a refund for COD orders (account number encrypted with lib/crypto). */
+  refundAccount?: { method: "jazzcash" | "easypaisa" | "bank_transfer"; accountTitle: string; accountNumber: string; bankName?: string | null } | null;
+  /** Seller asked the customer for more information. */
+  infoRequest?: { question: string; askedAt: Date; answer?: string | null; answeredAt?: Date | null; photos: Types.ObjectId[] } | null;
+  /** Message shown to the customer after approval (return instructions). */
+  instructions?: string | null;
+  /** Item came back: restocked or written off. */
+  receivedAt?: Date | null;
+  restockAction?: "restock" | "write_off" | null;
+  /** Exchange: new total − value of returned items (> 0 customer pays, < 0 seller refunds). */
+  priceDifference?: number | null;
+  /** OTP-verified submission from the public tracking page. */
+  phoneVerifiedAt?: Date | null;
 }
 
 export type ReturnRequestDoc = HydratedDocument<IReturnRequest>;
@@ -102,6 +122,39 @@ const returnRequestSchema = new Schema<IReturnRequest>(
     },
     auditLog: { type: [auditEntrySchema], default: [] },
     requestedBy: { type: actorSchema, required: true },
+    requestedResolution: { type: String, enum: RETURN_RESOLUTIONS, default: null },
+    isDispute: { type: Boolean, default: false },
+    requiresReturn: { type: Boolean, default: true },
+    refundAccount: {
+      type: new Schema(
+        {
+          method: { type: String, enum: ["jazzcash", "easypaisa", "bank_transfer"], required: true },
+          accountTitle: { type: String, required: true, trim: true },
+          accountNumber: { type: String, required: true },
+          bankName: { type: String, default: null },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
+    infoRequest: {
+      type: new Schema(
+        {
+          question: { type: String, required: true, trim: true, maxlength: 1000 },
+          askedAt: { type: Date, required: true },
+          answer: { type: String, default: null, maxlength: 2000 },
+          answeredAt: { type: Date, default: null },
+          photos: { type: [{ type: Schema.Types.ObjectId }], default: [] },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
+    instructions: { type: String, default: null, maxlength: 2000 },
+    receivedAt: { type: Date, default: null },
+    restockAction: { type: String, enum: ["restock", "write_off", null], default: null },
+    priceDifference: { type: Number, default: null },
+    phoneVerifiedAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false }
 );
@@ -109,6 +162,7 @@ const returnRequestSchema = new Schema<IReturnRequest>(
 returnRequestSchema.index({ sellerId: 1, status: 1, createdAt: -1 });
 returnRequestSchema.index({ sellerId: 1, orderId: 1 });
 returnRequestSchema.index({ sellerId: 1, customerId: 1 });
+returnRequestSchema.index({ sellerId: 1, isDispute: 1, createdAt: -1 });
 
 const ReturnRequest = defineModel<IReturnRequest>("ReturnRequest", returnRequestSchema);
 export { ReturnRequest };
