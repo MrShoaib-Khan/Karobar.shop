@@ -42,11 +42,13 @@ function ChannelRow({ channel, masterOn }: { channel: ChannelDTO; masterOn: bool
           onChange={(v) => setAgent.mutate(v, { onSuccess: () => toast.success(v ? `AI agent will reply on ${name}` : `AI agent is off for ${name}`), onError: (e) => toast.error(e.message) })}
           label={`Replies on ${name}`}
           description={
-            on
-              ? "Answers customers and takes orders"
-              : !channel.agentEnabled
-                ? "Off: every message waits for you in the Inbox"
-                : "Waiting: turn the AI agent on above"
+            channel.status === "error"
+              ? "Connection problem: messages can't get through. Fix it in Social channels."
+              : on
+                ? "Answers customers and takes orders"
+                : !channel.agentEnabled
+                  ? "Off: every message waits for you in the Inbox"
+                  : "Waiting: turn the AI agent on above"
           }
         />
       </div>

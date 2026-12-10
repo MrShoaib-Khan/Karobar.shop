@@ -55,7 +55,7 @@ export function ChipsInput({
       {value.map((word) => (
         <span key={word} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 py-1 pl-3 pr-1 text-sm font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200">
           {word}
-          <button type="button" onClick={() => onChange(value.filter((w) => w !== word))} className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-emerald-100" aria-label={`Remove ${word}`}>
+          <button type="button" onClick={() => onChange(value.filter((w) => w !== word))} className="-my-1.5 flex h-9 w-9 items-center justify-center rounded-full hover:bg-emerald-100" aria-label={`Remove ${word}`}>
             <X size={13} aria-hidden />
           </button>
         </span>
