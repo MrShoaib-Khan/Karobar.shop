@@ -1,6 +1,7 @@
 /**
  * Cancellations with money attached (blueprint Module 8):
- * - cancel before shipping → order cancelled + restocked; prepaid → automatic full refund record;
+ * - cancel before shipping → order cancelled + restocked; its courier booking is cancelled at
+ *   once (shipping charge cancelled in the ledger); prepaid → automatic full refund record;
  * - cancel after shipping → refused with RTO_WARNING unless `acceptRto` (parcel comes back, the
  *   courier charges for it); prepaid → full refund record too.
  */
@@ -10,8 +11,9 @@ import type { OrderDTO } from "@/types/order";
 import type { RefundDTO } from "@/types/returns";
 
 import { runInTransaction } from "../inventory/transaction";
-import { cancelOrder } from "../orders";
+import { cancelOrder, getOrder } from "../orders";
 import { loadSellerOrder, type Oid, type ServiceOptions } from "../returns/common";
+import { cancelBookingOfCancelledOrder } from "../shipping/booking";
 
 import { createRefund, refundBalance } from ".";
 
@@ -22,7 +24,7 @@ export async function cancelOrderWithRefund(
   options: ServiceOptions & { reason?: string; acceptRto?: boolean } = {}
 ): Promise<{ order: OrderDTO; refund: RefundDTO | null }> {
   await connectDB();
-  return runInTransaction(async (session) => {
+  const result = await runInTransaction(async (session) => {
     const order = await cancelOrder(sellerId, orderId, actor, { reason: options.reason, acceptRto: options.acceptRto, now: options.now, session });
     const doc = await loadSellerOrder(sellerId, order.id, session);
     if (doc.paymentMethod === "cod") return { order, refund: null };
@@ -37,4 +39,12 @@ export async function cancelOrderWithRefund(
     );
     return { order, refund };
   }, options.session);
+
+  // The courier is called only after the cancellation is saved (never inside a caller's
+  // transaction — the tracking cron cancels those bookings instead).
+  if (!options.session && result.order.status === "cancelled") {
+    const booking = await cancelBookingOfCancelledOrder(sellerId, result.order.id, actor, { now: options.now });
+    if (booking.cancelled) return { ...result, order: await getOrder(sellerId, result.order.id) };
+  }
+  return result;
 }

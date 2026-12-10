@@ -11,6 +11,7 @@ import { HttpError, badRequest, notFound, toObjectId } from "@/lib/api";
 import { auditEntry, type Actor } from "@/lib/audit";
 import { getCourierAdapter, localPhone, type BookingRequest, type CourierAdapter } from "@/lib/couriers";
 import { connectDB } from "@/lib/db";
+import { Notification } from "@/models/Notification";
 import { Order, type IOrder } from "@/models/Order";
 import { Shipment, type IShipment } from "@/models/Shipment";
 import { runInTransaction } from "@/services/inventory";
@@ -306,6 +307,46 @@ export async function cancelShipment(sellerId: Oid, shipmentId: string, actor: A
       .catch(courierHttpError);
   }
   return runInTransaction((session) => markCancelled(sellerId, shipment, actor, { reason: options.reason, now, source: "seller" }, session));
+}
+
+/**
+ * The order was cancelled before pickup: cancel its live courier booking right away (free
+ * before pickup) — the courier first, then the shipment, the `shipping_charge` ledger entry and
+ * the order's courier fields. If the courier can't be reached the booking stays active, the
+ * tracking cron retries (see `syncShipments`) and the seller gets a notification. Never throws.
+ */
+export async function cancelBookingOfCancelledOrder(sellerId: Oid, orderId: string, actor: Actor, options: { now?: Date } = {}): Promise<{ cancelled: boolean; error: string | null }> {
+  await connectDB();
+  const shipment = await Shipment.findOne({ sellerId: oid(sellerId), orderId: oid(orderId), isActive: true, status: { $in: PRE_PICKUP_SHIPMENT_STATUSES }, pickedUpAt: null }).lean<IShipment>();
+  if (!shipment) return { cancelled: false, error: null };
+  const order = await Order.findOne({ _id: shipment.orderId, sellerId: oid(sellerId) }, { status: 1, orderNumber: 1 }).lean<IOrder>();
+  if (order?.status !== "cancelled") return { cancelled: false, error: null };
+  const now = options.now ?? new Date();
+  try {
+    if (shipment.trackingNumber) await getCourierAdapter(shipment.courier!, shipment.provider).cancel(shipment.trackingNumber);
+    await runInTransaction((session) => markCancelled(sellerId, shipment, actor, { reason: "Order was cancelled", now, source: "seller" }, session));
+    return { cancelled: true, error: null };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Courier didn't answer";
+    const name = shipment.courier ? courierName(shipment.courier) : "the courier";
+    await Notification.updateOne(
+      { sellerId: oid(sellerId), dedupeKey: `shipment:${shipment._id.toString()}:cancel-failed` },
+      {
+        $setOnInsert: {
+          sellerId: oid(sellerId),
+          type: "order_status",
+          severity: "warning",
+          title: `Couldn't cancel the ${name} booking for ${order.orderNumber}`,
+          body: `We'll keep trying. Don't hand the parcel to the rider. If it's urgent, call ${name} with tracking number ${shipment.trackingNumber ?? ""}.`.replace(" .", "."),
+          link: `/dashboard/orders/${orderId}`,
+          data: { orderId, shipmentId: shipment._id.toString(), error: message },
+          dedupeKey: `shipment:${shipment._id.toString()}:cancel-failed`,
+        },
+      },
+      { upsert: true }
+    ).catch(() => undefined);
+    return { cancelled: false, error: message };
+  }
 }
 
 /** Marks a shipment cancelled (no courier call): shipment, ledger, order fields. */
