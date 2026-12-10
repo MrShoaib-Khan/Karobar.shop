@@ -72,6 +72,7 @@ real provider on instead of its mock.
 |---|---|
 | `npm run dev:memory` | Dev server on an in-memory MongoDB with demo accounts |
 | `npm run dev` | Next.js dev server using `MONGODB_URI` from `.env.local` |
+| `npm run dev:clean` | Same, after deleting the dev build cache (`.next/dev`) — use it if pages keep reloading by themselves |
 | `npm run db:memory` | Only start a seeded in-memory MongoDB and print its `MONGODB_URI` |
 | `npm run build` / `npm start` | Production build / server (`MONGODB_URI= npm run build` works — the DB is read lazily) |
 | `npm test` / `npm run test:watch` | Vitest on an in-memory MongoDB replica set |
@@ -79,6 +80,13 @@ real provider on instead of its mock.
 | `npm run lint` | ESLint (0 errors required) |
 | `node scripts/screenshot.mjs <url> <out.png> [w] [h] [--as email] [--impersonate email]` | Headless-Chrome screenshot, optionally signed in |
 | `scripts/e2e/` | End-to-end helpers against a server on an in-memory DB: `restart-dev.sh` (`NEXT_MODE=start` serves the last build), `seed-demo-data.mjs`, `api-journey.mjs`, `ui-tour.mjs` / `ui-flows.mjs`, `phase2-journey.mjs` / `phase2-ui.mjs` (start the server with `CRON_SECRET=e2e-cron-secret`) |
+
+### Troubleshooting: the page reloads by itself, over and over
+
+That is a stale Turbopack dev cache (`.next/dev/cache/turbopack`), not the app: the browser keeps
+getting "restart" updates for a chunk the cache thinks it already wrote. Stop the server and run
+`npm run dev:clean` (or delete `.next/dev`). It happened here after many dev-server runs that were
+upgraded (Next 16.4.3 → 16.4.6) and killed mid-run; a fresh cache never looped.
 
 ## Testing
 
