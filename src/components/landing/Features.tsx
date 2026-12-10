@@ -30,7 +30,7 @@ const FEATURES: { icon: LucideIcon; title: string; text: string; tone: string }[
   {
     icon: Truck,
     title: "Cheapest courier, with COD",
-    text: "Compare TCS, Leopards, M&P and PostEx — COD fee, fuel and remote-area charges included — and book the cheapest. Print labels and track every parcel.",
+    text: "Compare PostEx and Leopards — COD fee, fuel and remote-area charges included — and book the cheapest. Print labels and track every parcel. TCS, M&P and Trax coming soon.",
     tone: "bg-amber-50 text-amber-700",
   },
   {

@@ -87,8 +87,8 @@ function Form({ initial }: { initial: ShippingSettingsDTO }) {
             <Select value={rule} onChange={(e) => setRule(e.target.value as DefaultCourierRule)} options={RULES} />
           </Field>
           {rule === "preferred" && (
-            <Field label="Favourite courier" required error={err("preferredCourier")} hint="If it can't deliver to a city, the cheapest cash-on-delivery courier is used.">
-              <Select value={preferred} onChange={(e) => setPreferred(e.target.value)} placeholder="Choose a courier" options={COURIERS.map((c) => ({ value: c, label: courierName(c) }))} />
+            <Field label="Favourite courier" required error={err("preferredCourier")} hint={`If it can't deliver to a city, the cheapest cash-on-delivery courier is used.${COURIERS.length > initial.bookableCouriers.length ? ` Coming soon: ${COURIERS.filter((c) => !initial.bookableCouriers.includes(c)).map(courierName).join(", ")}.` : ""}`}>
+              <Select value={preferred} onChange={(e) => setPreferred(e.target.value)} placeholder="Choose a courier" options={COURIERS.filter((c) => initial.bookableCouriers.includes(c) || c === initial.preferredCourier).map((c) => ({ value: c, label: initial.bookableCouriers.includes(c) ? courierName(c) : `${courierName(c)} (coming soon)` }))} />
             </Field>
           )}
           <div className="grid gap-4 md:grid-cols-2">

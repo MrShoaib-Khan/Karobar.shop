@@ -1,8 +1,9 @@
 /** Per-seller shipping settings: pickup address (defaults to the business address), default courier rule, fragile default. */
 import { Types } from "mongoose";
 
-import type { Courier } from "@/constants/couriers";
+import { COURIERS, type Courier } from "@/constants/couriers";
 import { notFound } from "@/lib/api";
+import { isCourierBookable } from "@/lib/couriers";
 import { connectDB } from "@/lib/db";
 import { ShippingSettings, type DefaultCourierRule, type IShippingSettings } from "@/models/ShippingSettings";
 import { User } from "@/models/User";
@@ -29,6 +30,8 @@ export interface ShippingSettingsDTO {
   preferredCourier: Courier | null;
   fragileDefault: boolean;
   defaultWeightGrams: number;
+  /** Couriers that can be booked on this server (the rest show "Coming soon" on the live site). */
+  bookableCouriers: Courier[];
 }
 
 async function businessAddress(sellerId: Oid): Promise<{ address: PickupAddressDTO | null; businessName: string }> {
@@ -58,6 +61,7 @@ export async function getShippingSettings(sellerId: Oid): Promise<ShippingSettin
     preferredCourier: doc?.preferredCourier ?? null,
     fragileDefault: doc?.fragileDefault ?? false,
     defaultWeightGrams: doc?.defaultWeightGrams ?? 500,
+    bookableCouriers: COURIERS.filter(isCourierBookable),
   };
 }
 

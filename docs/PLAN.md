@@ -125,7 +125,7 @@ All phases are built and merged on `main`. `npm test` (631 tests), `tsc`, `eslin
 |---|---|---|
 | WhatsApp / Instagram | Demo mode (simulator on dev servers) | Meta business app, app review, `META_APP_SECRET`, verify token; each seller connects their own number |
 | AI | Scripted demo brain (searches products, books from an order form) | `GEMINI_API_KEY` or `OPENAI_API_KEY` |
-| Couriers | Test courier (rates are real rate cards) | PostEx / Leopards merchant API keys; TCS, M&P have no public API docs → `NOT_CONFIGURED` |
+| Couriers | Test courier outside production (rates are real rate cards). **On the live site only connected couriers can be booked; the others show "Coming soon"** (decided 2026-12-10; `ENABLE_MOCK_COURIER_ACTIONS=1` = demo/staging exception) | PostEx / Leopards merchant API keys; TCS, M&P, Trax have no public API docs → `NOT_CONFIGURED` |
 | Payments | COD + bank-transfer screenshots work; mock gateway on dev only | JazzCash merchant credentials, Stripe keys; EasyPaisa is hidden for now (no public API) |
 | SMS | Console (codes in the server log) | An SMS gateway behind `SMS_HTTP_URL` — **needed for phone sign-up in production** |
 | Email | Console outside production; nothing in production | `RESEND_API_KEY` + a verified `EMAIL_FROM` domain |

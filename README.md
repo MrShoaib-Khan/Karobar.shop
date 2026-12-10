@@ -19,7 +19,7 @@ and bank payments — plus a tracking page for customers and a founder admin con
 | AI assistant | Replies in Urdu, English or Roman Urdu; only quotes real prices/stock; collects details and books orders; order status lookup; operating hours; hand-off; spam limits; playground and store assistant |
 | Orders | Manual + AI orders, status machine with audit log, atomic stock reservation, cancel rules (RTO warning), COD limit, confirmation SLA with auto-cancel |
 | Customers | Derived from orders, segments, risk score (refusals, returns, fake orders), block list, **delete customer data** on request |
-| Shipping | City zones, rate cards for TCS / Leopards / M&P / PostEx, cheapest-courier pick with COD fee, fuel and remote surcharges, booking + labels + tracking (PostEx and Leopards clients, mock for the rest), courier status sync |
+| Shipping | City zones, rate cards for TCS / Leopards / M&P / PostEx, cheapest-courier pick with COD fee, fuel and remote surcharges, booking + labels + tracking (PostEx and Leopards clients; on the live site the others show "Coming soon", a test courier stands in outside production), courier status sync |
 | Payments | COD, JazzCash, bank transfer (screenshot proofs), Stripe; public pay page; ledger, COD remittance reconciliation, overdue COD alerts |
 | Returns | Return policy, public tracking page with OTP-verified return / "not received" requests, seller review, refunds, exchanges, courier claims, disputes |
 | Insights & admin | Dashboard home, reports and a notifications bell (with email); founder admin with account switcher, website leads, invites, custom plans, charges, monthly invoices, finance and an activity log |

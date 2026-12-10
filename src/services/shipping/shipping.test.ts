@@ -23,6 +23,7 @@ import {
   editShipment,
   getBookingContext,
   getLabelData,
+  getShippingSettings,
   handleCourierEvents,
   listShipping,
   loadRateCards,
@@ -38,6 +39,7 @@ import { confirmedOrder, shippingSeller } from "./test-fixtures";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.unstubAllEnvs();
 });
 
@@ -93,6 +95,38 @@ describe("booking", () => {
     const entries = await ledger(shipment.id);
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ type: "shipping_charge", direction: "debit", amount: doc.shippingCharge, status: "settled", courier: "postex" });
+  });
+
+  it("on the live site only connected couriers can be booked; the rest are coming soon", async () => {
+    const { sellerId, actor } = await shippingSeller();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ENABLE_MOCK_COURIER_ACTIONS", "");
+    vi.stubEnv("POSTEX_API_TOKEN", "");
+    vi.stubEnv("LEOPARDS_API_KEY", "");
+
+    // Nothing connected: every courier is coming soon and nothing can be booked.
+    const { order } = await confirmedOrder(sellerId, { status: "processing" });
+    const ctx = await getBookingContext(sellerId, order.id);
+    expect(ctx.canBook).toBe(false);
+    expect(ctx.reason).toBe("No courier is connected yet — deliver it yourself");
+    expect(ctx.quotes.quotes.every((q) => q.comingSoon && !q.available)).toBe(true);
+    expect((await getShippingSettings(sellerId)).bookableCouriers).toEqual([]);
+    const err = await expectHttp(bookShipment(sellerId, { orderId: order.id, courier: "tcs" }, actor), 422, "COURIER_UNAVAILABLE");
+    expect(err.message).toBe("TCS is coming soon");
+    expect(await Shipment.countDocuments({ orderId: order.id })).toBe(0);
+
+    // PostEx connected: only PostEx is bookable, and it is the one picked.
+    vi.stubEnv("POSTEX_API_TOKEN", "test-token");
+    const live = await getBookingContext(sellerId, order.id);
+    expect(live.recommended).toBe("postex");
+    expect(live.quotes.quotes.filter((q) => q.available).map((q) => q.courier)).toEqual(["postex"]);
+    expect((await getShippingSettings(sellerId)).bookableCouriers).toEqual(["postex"]);
+    await expectHttp(bookShipment(sellerId, { orderId: order.id, courier: "leopards" }, actor), 422, "COURIER_UNAVAILABLE");
+
+    // A demo/staging server can still use the test courier for everything.
+    vi.stubEnv("POSTEX_API_TOKEN", "");
+    vi.stubEnv("ENABLE_MOCK_COURIER_ACTIONS", "1");
+    expect((await getBookingContext(sellerId, order.id)).quotes.quotes.every((q) => q.available && !q.comingSoon)).toBe(true);
   });
 
   it("refuses pending orders, double booking and unserved cities", async () => {

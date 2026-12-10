@@ -10,7 +10,7 @@
 import { Types } from "mongoose";
 
 import { courierName, type Courier, type ShippingZone } from "@/constants/couriers";
-import { isCourierLive } from "@/lib/couriers";
+import { isCourierBookable, isCourierLive } from "@/lib/couriers";
 import { connectDB } from "@/lib/db";
 import { PricingPlan } from "@/models/PricingPlan";
 
@@ -39,6 +39,8 @@ export interface QuoteInput {
   fragile?: boolean;
   /** Only quote these couriers. */
   couriers?: Courier[];
+  /** Re-quoting an existing shipment: its courier stays usable even if it isn't bookable now. */
+  existingShipment?: boolean;
 }
 
 export interface QuoteBreakdown {
@@ -57,6 +59,8 @@ export interface InternalQuote {
   courierName: string;
   available: boolean;
   reason: string | null;
+  /** Not connected on this server (live site): shown as "Coming soon", can't be booked. */
+  comingSoon: boolean;
   zone: ShippingZone | null;
   isRemote: boolean;
   estimatedDays: { min: number; max: number } | null;
@@ -177,6 +181,7 @@ export async function quoteRates(input: QuoteInput): Promise<QuoteResult> {
       courierName: courierName(courier),
       available: false,
       reason: null,
+      comingSoon: false,
       zone,
       isRemote: Boolean(destination?.isRemote),
       estimatedDays: null,
@@ -194,6 +199,11 @@ export async function quoteRates(input: QuoteInput): Promise<QuoteResult> {
     };
     quotes.push(line);
 
+    if (!input.existingShipment && !isCourierBookable(courier)) {
+      line.comingSoon = true;
+      line.reason = `${line.courierName} is coming soon`;
+      continue;
+    }
     if (!origin) {
       line.reason = originName ? `We don't know your pickup city "${originName}"` : "Add your pickup city in shipping settings";
       continue;
@@ -248,6 +258,8 @@ export interface SellerQuoteDTO {
   courierName: string;
   available: boolean;
   reason: string | null;
+  /** Not connected yet on the live site: shown as "Coming soon", can't be booked. */
+  comingSoon: boolean;
   /** Final price the seller pays, integer PKR. */
   total: number;
   estimatedDays: { min: number; max: number } | null;
@@ -290,6 +302,7 @@ export function toSellerQuote(q: InternalQuote, result: Pick<QuoteResult, "cheap
     courierName: q.courierName,
     available: q.available,
     reason: q.reason,
+    comingSoon: q.comingSoon,
     total: q.total,
     estimatedDays: q.estimatedDays,
     chargeableWeightGrams: q.chargeableWeightGrams,
@@ -302,6 +315,14 @@ export function toSellerQuote(q: InternalQuote, result: Pick<QuoteResult, "cheap
     isCheapest: q.available && q.courier === result.cheapest,
     isCheapestCod: q.available && q.courier === result.cheapestCod,
   };
+}
+
+/** Why nothing can be booked: the most specific reason, else that no courier is connected yet. */
+export function noCourierReason(quotes: Pick<InternalQuote, "reason" | "comingSoon">[]): string {
+  const specific = quotes.find((q) => q.reason && !q.comingSoon)?.reason;
+  if (specific) return specific;
+  if (quotes.length > 0 && quotes.every((q) => q.comingSoon)) return "No courier is connected yet — deliver it yourself";
+  return "No courier delivers to this city — deliver it yourself";
 }
 
 export function toSellerQuotes(result: QuoteResult): SellerQuoteResultDTO {

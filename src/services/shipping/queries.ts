@@ -12,7 +12,7 @@ import { shippingListQuerySchema, type ShippingListQuery, type ShippingTab } fro
 import { orderCodAmount, orderWeightGrams, pickCourier } from "./booking";
 import { loadShipment, oid, type Oid } from "./common";
 import { DONE_STATUSES, IN_TRANSIT_STATUSES, PRE_PICKUP_SHIPMENT_STATUSES, PROBLEM_STATUSES, toShipmentDTO, type ShipmentDTO } from "./dto";
-import { quoteRates } from "./rates";
+import { noCourierReason, quoteRates } from "./rates";
 import { getShippingSettings } from "./settings";
 
 const BOOKABLE: OrderStatus[] = ["confirmed", "processing"];
@@ -111,7 +111,7 @@ export async function listShipping(sellerId: Oid, query: ShippingListQuery = {})
           status: o.status,
           createdAt: o.createdAt.toISOString(),
           cheapest: quote?.available ? { courier: quote.courier, courierName: courierName(quote.courier), total: quote.total } : null,
-          unavailableReason: quote?.available ? null : (result.quotes.find((x) => x.reason)?.reason ?? "No courier delivers here"),
+          unavailableReason: quote?.available ? null : noCourierReason(result.quotes),
         };
       })
     );

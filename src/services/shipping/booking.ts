@@ -23,7 +23,7 @@ import { resolveCity } from "./cities";
 import { RTO_WARNING_MESSAGE, SHIPMENT_LOCKED_MESSAGE, SHIPPING_ERROR_CODES, courierHttpError, loadShipment, oid, toActorDoc, type Oid } from "./common";
 import { PRE_PICKUP_SHIPMENT_STATUSES, toShipmentDTO, type ShipmentDTO } from "./dto";
 import { cancelShippingCharge, recordShippingCharge, updateShippingCharge } from "./ledger";
-import { quoteRates, toSellerQuotes, type DimensionsCm, type InternalQuote, type QuoteResult, type SellerQuoteResultDTO } from "./rates";
+import { noCourierReason, quoteRates, toSellerQuotes, type DimensionsCm, type InternalQuote, type QuoteResult, type SellerQuoteResultDTO } from "./rates";
 import { getShippingSettings, type PickupAddressDTO, type ShippingSettingsDTO } from "./settings";
 
 const BOOKABLE_ORDER_STATUSES = ["confirmed", "processing"] as const;
@@ -114,7 +114,7 @@ export async function getBookingContext(sellerId: Oid, orderId: string, override
   const recommended = pickCourier(result, settings, defaults.codAmount);
   let reason = bookingBlocker(order);
   if (!reason && !settings.pickupAddress) reason = "Add your pickup address in shipping settings first";
-  if (!reason && !recommended) reason = result.quotes.find((q) => q.reason)?.reason ?? "No courier delivers to this city — deliver it yourself";
+  if (!reason && !recommended) reason = noCourierReason(result.quotes);
   return { canBook: !reason, reason, defaults, recommended, quotes: toSellerQuotes(result), pickupAddress: settings.pickupAddress };
 }
 
@@ -183,7 +183,7 @@ export async function bookShipment(sellerId: Oid, input: BookShipmentInput, acto
   const courier = data.courier ?? pickCourier(result, settings, opts.codAmount);
   const quote = result.quotes.find((q) => q.courier === courier);
   if (!courier || !quote?.available) {
-    const reason = quote?.reason ?? result.quotes.find((q) => q.reason)?.reason ?? "No courier delivers to this city — deliver it yourself";
+    const reason = (data.courier || !quote?.comingSoon ? quote?.reason : null) ?? noCourierReason(result.quotes);
     throw new HttpError(422, reason, { code: SHIPPING_ERROR_CODES.COURIER_UNAVAILABLE, errors: { courier: [reason] } });
   }
 
@@ -402,7 +402,7 @@ export async function editShipment(sellerId: Oid, shipmentId: string, input: Edi
     fragile: shipment.fragile,
     contents: shipment.contents ?? "",
   };
-  const result = await quoteRates({ sellerId, destinationCity: destination.city, weightGrams: opts.weightGrams, dimensionsCm: opts.dimensionsCm, codAmount: opts.codAmount, fragile: opts.fragile, couriers: [shipment.courier!] });
+  const result = await quoteRates({ sellerId, destinationCity: destination.city, weightGrams: opts.weightGrams, dimensionsCm: opts.dimensionsCm, codAmount: opts.codAmount, fragile: opts.fragile, couriers: [shipment.courier!], existingShipment: true });
   const quote = result.quotes[0];
   if (!quote?.available) throw badRequest(quote?.reason ?? "This courier can't deliver there", { "destination.city": [quote?.reason ?? "Not served"] }, SHIPPING_ERROR_CODES.COURIER_UNAVAILABLE);
 

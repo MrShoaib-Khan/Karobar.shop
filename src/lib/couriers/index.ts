@@ -34,6 +34,20 @@ export function isCourierLive(courier: Courier): boolean {
 }
 
 /**
+ * Whether the test courier may stand in for couriers that aren't connected: always outside
+ * production; in production only on a demo/staging server with ENABLE_MOCK_COURIER_ACTIONS=1.
+ * On the live site sellers can only book connected couriers; the rest show "Coming soon".
+ */
+export function testCourierAllowed(): boolean {
+  return process.env.NODE_ENV !== "production" || process.env.ENABLE_MOCK_COURIER_ACTIONS === "1";
+}
+
+/** True when a new booking with this courier is allowed on this server. */
+export function isCourierBookable(courier: Courier): boolean {
+  return isCourierLive(courier) || testCourierAllowed();
+}
+
+/**
  * Adapter for a courier. With `provider` (an existing shipment's) returns that provider's adapter;
  * without, the real one when configured, else the mock.
  */

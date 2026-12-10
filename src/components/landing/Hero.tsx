@@ -67,7 +67,7 @@ function ChatMockup() {
           <Truck size={13} /> Cheapest courier
         </p>
         <p className="mt-0.5 text-sm font-bold text-slate-900">PostEx · Rs 230</p>
-        <p className="text-[11px] text-slate-500">vs Leopards Rs 255 · TCS Rs 290</p>
+        <p className="text-[11px] text-slate-500">vs Leopards Rs 255</p>
       </div>
     </div>
   );

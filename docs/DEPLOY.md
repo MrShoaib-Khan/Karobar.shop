@@ -95,7 +95,7 @@ Notes:
 |---|---|---|
 | PostEx | `POSTEX_API_TOKEN`, optional `POSTEX_PICKUP_ADDRESS_CODE`, `POSTEX_BASE_URL` | `https://karobar.shop/api/webhooks/couriers/postex` with `COURIER_WEBHOOK_SECRET_POSTEX` (or the shared `COURIER_WEBHOOK_SECRET`) |
 | Leopards | `LEOPARDS_API_KEY`, `LEOPARDS_API_PASSWORD`, optional `LEOPARDS_BASE_URL` (staging URL in `.env.example`) | `…/api/webhooks/couriers/leopards` with `COURIER_WEBHOOK_SECRET_LEOPARDS` |
-| TCS, M&P | no public API docs yet → `NOT_CONFIGURED` (rates still compared; booking via mock / manually) | — |
+| TCS, M&P, Trax | no public API docs yet → `NOT_CONFIGURED`. On the live site they show **"Coming soon"** and can't be booked; sellers can always deliver themselves | — |
 
 The secret goes in the `x-webhook-secret` header, `Authorization: Bearer …`, or `?secret=` if the courier only lets you set a URL. Rate cards are editable by the admin. Even without webhooks, the `shipping/sync` cron keeps statuses fresh.
 

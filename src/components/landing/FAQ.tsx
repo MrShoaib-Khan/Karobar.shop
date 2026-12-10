@@ -11,7 +11,7 @@ const FAQS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Which couriers can I use?",
-    a: "We compare TCS, Leopards, M&P and PostEx rates — weight, COD fee, fuel and remote-area charges included — and pick the cheapest for each parcel. Booking, labels and live tracking connect directly with PostEx and Leopards using your courier account; TCS and M&P are being connected next. You can always deliver yourself too.",
+    a: "PostEx and Leopards: we compare their rates — weight, COD fee, fuel and remote-area charges included — and pick the cheaper one for each parcel, with booking, labels and live tracking. TCS, M&P and Trax are coming soon. You can always deliver yourself too.",
   },
   {
     q: "Does the AI really understand Urdu and Roman Urdu?",

@@ -30,13 +30,14 @@ export function QuoteCards({
   if (loading && !quotes) return <SkeletonList rows={3} />;
   if (!quotes?.length) return null;
   const available = quotes.filter((q) => q.available);
-  const unavailable = quotes.filter((q) => !q.available);
+  const unavailable = quotes.filter((q) => !q.available && !q.comingSoon);
+  const comingSoon = quotes.filter((q) => q.comingSoon);
 
   return (
     <div className="space-y-2" role={onSelect ? "radiogroup" : undefined} aria-label={onSelect ? "Choose a courier" : undefined}>
       {available.length === 0 && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <p className="font-semibold">No courier available for this city</p>
+          <p className="font-semibold">{comingSoon.length === quotes.length ? "No courier is connected yet" : "No courier available for this city"}</p>
           <p className="mt-0.5">You can deliver it yourself and update the order status by hand.</p>
         </div>
       )}
@@ -78,6 +79,12 @@ export function QuoteCards({
           </Tag>
         );
       })}
+      {comingSoon.length > 0 && (
+        <p className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-slate-500">
+          <Badge tone="gray">Coming soon</Badge>
+          {comingSoon.map((q) => q.courierName).join(", ")}
+        </p>
+      )}
       {unavailable.length > 0 && (
         <ul className="space-y-1 pt-1 text-xs text-slate-500">
           {unavailable.map((q) => (

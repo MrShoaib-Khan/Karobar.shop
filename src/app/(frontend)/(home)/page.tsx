@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   title: { absolute: title },
   description,
   alternates: { canonical: "/" },
-  keywords: ["online selling Pakistan", "WhatsApp orders", "Instagram shop", "COD courier", "TCS Leopards PostEx M&P", "JazzCash", "AI chatbot Urdu"],
+  keywords: ["online selling Pakistan", "WhatsApp orders", "Instagram shop", "COD courier", "PostEx Leopards", "JazzCash", "AI chatbot Urdu"],
   openGraph: { type: "website", url: "/", siteName: SITE.name, title, description, locale: "en_PK" },
   twitter: { card: "summary_large_image", title, description },
 };
