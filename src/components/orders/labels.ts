@@ -83,6 +83,22 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "payment.received": "Payment received",
   "payment.proof_submitted": "Payment screenshot sent",
   "payment.proof_rejected": "Payment screenshot rejected",
+  // Phase 3C — returns, refunds, claims, risk
+  "order.partially_cancelled": "Items cancelled",
+  "order.marked_fake": "Marked as fake order",
+  "order.unmarked_fake": "Fake-order mark removed",
+  "return.requested": "Return requested",
+  "return.approved": "Return approved",
+  "return.rejected": "Return rejected",
+  "return.received": "Returned item received",
+  "return.escalated": "Sent to Karobar support",
+  "dispute.not_received": "Customer: parcel not received",
+  "refund.created": "Refund recorded",
+  "refund.completed": "Refund paid",
+  "refund.failed": "Refund failed",
+  "claim.opened": "Courier claim opened",
+  "claim.reimbursed": "Courier claim reimbursed",
+  "claim.rejected": "Courier claim rejected",
 };
 
 export const AUDIT_FIELD_LABELS: Record<string, string> = {
@@ -96,6 +112,8 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   total: "Total",
   paymentMethod: "Payment",
   customerNote: "Customer note",
+  amountRefunded: "Refunded",
+  paymentStatus: "Payment status",
 };
 
 const DONE_TEXT: Partial<Record<OrderStatus, string>> = {
