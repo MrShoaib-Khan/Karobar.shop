@@ -2,6 +2,8 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import NotificationPrefsSection from "@/components/notifications/NotificationPrefsSection";
+
 import { Card, ErrorState, PageHeader, SkeletonText, Tabs } from "@/components/ui";
 
 import AccountSection from "./AccountSection";
@@ -16,6 +18,7 @@ const TABS = [
   { value: "hours", label: "Operating hours" },
   { value: "account", label: "Account" },
   { value: "orders", label: "Order settings" },
+  { value: "notifications", label: "Notifications" },
   { value: "danger", label: "Danger zone" },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
@@ -40,7 +43,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <PageHeader title="Settings" description="Your business profile, opening hours and account." />
+      <PageHeader title="Settings" description="Your business profile, opening hours, account and notifications." />
       <Tabs<Tab> ariaLabel="Settings sections" items={TABS.map((t) => ({ value: t.value, label: t.label }))} value={tab} onChange={setTab} bleed={false} className="mb-4" />
       {isLoading ? (
         <Card className="p-5">
@@ -56,6 +59,7 @@ export default function SettingsPage() {
           {tab === "hours" && <HoursSection settings={data} />}
           {tab === "account" && <AccountSection settings={data} />}
           {tab === "orders" && <OrdersSection settings={data} />}
+          {tab === "notifications" && <NotificationPrefsSection />}
           {tab === "danger" && <DangerSection />}
         </div>
       )}

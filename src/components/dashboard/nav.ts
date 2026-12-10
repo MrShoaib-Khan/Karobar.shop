@@ -83,9 +83,13 @@ export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Pages reached from the header rather than the sidebar. */
+const EXTRA_TITLES: NavLeaf[] = [{ label: "Notifications", href: "/dashboard/notifications" }];
+
 /** Page title for the header, from the most specific matching nav entry. */
 export function titleForPath(pathname: string): string {
   let best: { label: string; len: number } = { label: "Dashboard", len: 0 };
+  for (const e of EXTRA_TITLES) if (isActivePath(pathname, e.href)) best = { label: e.label, len: e.href.length };
   for (const group of NAV_GROUPS) {
     for (const item of group.items) {
       const entries: NavLeaf[] = [...(item.href ? [{ label: item.label, href: item.href }] : []), ...(item.children ?? []).filter((c) => c.href !== item.href)];
