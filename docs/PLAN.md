@@ -108,7 +108,7 @@ Blueprint §10 (V2+): Facebook Marketplace, multi-seller marketplace, mobile app
 
 ## 6. Status (V1 release check, 10 Dec 2026)
 
-All phases are built and merged on `main`. `npm test` (650+ tests), `tsc`, `eslint` and `MONGODB_URI= npm run build` pass; `scripts/e2e/release-journey.mjs` walks the whole product over HTTP on a production build (admin → invite → sign-up → products → AI order over a signed WhatsApp webhook → courier → COD → return → refund → reports → billing → admin switch-in → invoice paid), alongside the per-phase journeys.
+All phases are built and merged on `main`. `npm test` (631 tests), `tsc`, `eslint` and `MONGODB_URI= npm run build` pass; `scripts/e2e/release-journey.mjs` walks the whole product over HTTP on a production build (admin → invite → sign-up → products → AI order over a signed WhatsApp webhook → courier → COD → return → refund → reports → billing → admin switch-in → invoice paid), alongside the per-phase journeys.
 
 | Phase | Built |
 |---|---|
