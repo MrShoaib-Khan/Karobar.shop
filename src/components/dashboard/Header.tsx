@@ -3,6 +3,7 @@
 import { Menu } from "lucide-react";
 import { usePathname } from "next/navigation";
 
+import { useInboxBadge } from "@/components/inbox/hooks";
 import { useMe } from "@/hooks/useMe";
 
 import NotificationBell from "./NotificationBell";
@@ -14,6 +15,7 @@ export default function Header({ onMenuClick, menuOpen }: { onMenuClick: () => v
   const pathname = usePathname();
   const { data } = useMe();
   const title = titleForPath(pathname);
+  const inboxCount = useInboxBadge();
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl lg:static lg:mb-5 lg:rounded-2xl lg:border lg:border-white/80 lg:shadow-sm">
@@ -21,12 +23,15 @@ export default function Header({ onMenuClick, menuOpen }: { onMenuClick: () => v
         <button
           type="button"
           onClick={onMenuClick}
-          aria-label="Open menu"
+          aria-label={inboxCount ? `Open menu (${inboxCount} ${inboxCount === 1 ? "chat needs" : "chats need"} you)` : "Open menu"}
           aria-controls="dashboard-sidebar"
           aria-expanded={menuOpen}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 lg:hidden"
         >
-          <Menu size={22} />
+          <span className="relative">
+            <Menu size={22} />
+            {inboxCount > 0 && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" aria-hidden />}
+          </span>
         </button>
 
         <div className="min-w-0 flex-1">

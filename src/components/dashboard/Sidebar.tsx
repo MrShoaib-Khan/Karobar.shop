@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, LogOut, Settings, ShoppingBag, X } from "lucide-react";
 
+import { useInboxBadge } from "@/components/inbox/hooks";
 import { useLogout, useMe } from "@/hooks/useMe";
 import { cn } from "@/lib/cn";
 
@@ -84,8 +85,23 @@ function NavEntry({ item, pathname, onNavigate }: { item: NavItem; pathname: str
       {active && <span className="absolute bottom-2 left-0 top-2 w-1 rounded-r-full bg-lime-300" aria-hidden />}
       <Icon size={19} strokeWidth={active ? 2.5 : 1.9} className={active ? "text-white" : "text-emerald-100/70 group-hover:text-emerald-300"} aria-hidden />
       <span className="flex-1">{item.label}</span>
+      {item.count === "inbox" && <InboxCount active={active} />}
       {item.badge && <span className="rounded-full bg-violet-500 px-2 py-0.5 text-[10px] font-bold text-white">{item.badge}</span>}
     </Link>
+  );
+}
+
+/** Chats that are unread or waiting for the seller's reply. */
+function InboxCount({ active }: { active: boolean }) {
+  const count = useInboxBadge();
+  if (!count) return null;
+  return (
+    <span
+      className={cn("flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold", active ? "bg-white text-emerald-700" : "bg-lime-300 text-emerald-950")}
+      aria-label={`${count} ${count === 1 ? "chat needs" : "chats need"} you`}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
   );
 }
 

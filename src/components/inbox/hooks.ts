@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { ConversationDetailDTO, ConversationListDTO, InboxSummaryDTO, MessageDTO, MessagesPageDTO } from "@/lib/channels/dto";
+import { useMe } from "@/hooks/useMe";
 import { apiGet, apiPatch, apiPost } from "@/lib/fetcher";
 
 /** New messages show up within 5 seconds while the tab is visible (TanStack pauses polling in background tabs). */
@@ -45,9 +46,22 @@ export function useMessages(id: string, limit: number) {
   });
 }
 
-/** Unread / needs-attention counts (for a sidebar badge). */
-export function useInboxSummary() {
-  return useQuery({ queryKey: inboxKeys.summary, queryFn: () => apiGet<InboxSummaryDTO>("/api/conversations/summary"), refetchInterval: 30_000 });
+/** Unread / needs-reply counts for the sidebar badge. Polls gently (30s, paused in background tabs). */
+export function useInboxSummary(enabled = true) {
+  return useQuery({
+    queryKey: inboxKeys.summary,
+    queryFn: () => apiGet<InboxSummaryDTO>("/api/conversations/summary"),
+    refetchInterval: 30_000,
+    retry: false,
+    enabled,
+  });
+}
+
+/** The badge number for the seller's Inbox (0 when signed in as an admin who isn't viewing a store). */
+export function useInboxBadge(): number {
+  const me = useMe();
+  const summary = useInboxSummary(me.data?.user.role === "seller");
+  return summary.data?.badge ?? 0;
 }
 
 function useRefreshInbox() {

@@ -26,6 +26,8 @@ export interface NavItem {
   href?: string;
   icon: LucideIcon;
   badge?: string;
+  /** A live count next to the label (hidden when 0). */
+  count?: "inbox";
   soon?: boolean;
   children?: NavLeaf[];
 }
@@ -49,7 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Communication",
     items: [
-      { label: "Inbox", href: "/dashboard/inbox", icon: Inbox },
+      { label: "Inbox", href: "/dashboard/inbox", icon: Inbox, count: "inbox" },
       {
         label: "Social Channels",
         href: "/dashboard/channels",
