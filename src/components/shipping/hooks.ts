@@ -34,8 +34,20 @@ export interface OrderShippingDTO {
   booking: BookingContextDTO;
 }
 
+/**
+ * Query options for an order's shipping panel. An empty id (e.g. a closed booking sheet on the
+ * Shipping page) fetches nothing — `/api/shipping/orders/` without an id is a 404.
+ */
+export function orderShippingQuery(orderId: string) {
+  return {
+    queryKey: shippingKeys.order(orderId),
+    queryFn: () => apiGet<OrderShippingDTO>(`/api/shipping/orders/${orderId}`),
+    enabled: Boolean(orderId),
+  };
+}
+
 export function useOrderShipping(orderId: string) {
-  return useQuery({ queryKey: shippingKeys.order(orderId), queryFn: () => apiGet<OrderShippingDTO>(`/api/shipping/orders/${orderId}`) });
+  return useQuery(orderShippingQuery(orderId));
 }
 
 export function useQuote(params: QuoteParams | null) {
