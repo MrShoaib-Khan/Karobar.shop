@@ -7,7 +7,20 @@ import type { NextConfig } from "next";
  */
 const JAZZCASH_FORM_ORIGINS = ["https://sandbox.jazzcash.com.pk", "https://payments.jazzcash.com.pk"];
 
-export function contentSecurityPolicy(env: { production: boolean } = { production: process.env.NODE_ENV === "production" }): string {
+export interface HeaderEnv {
+  production: boolean;
+  /** Served over HTTPS only (Vercel, or an https APP_URL): adds HSTS + upgrade-insecure-requests. */
+  https: boolean;
+}
+
+/** Evaluated when Next reads the config (build / start). A local `next start` on http://localhost stays usable. */
+function currentEnv(): HeaderEnv {
+  const production = process.env.NODE_ENV === "production";
+  const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "";
+  return { production, https: production && (process.env.VERCEL === "1" || appUrl.startsWith("https://")) };
+}
+
+export function contentSecurityPolicy(env: HeaderEnv = currentEnv()): string {
   const dev = !env.production;
   return [
     "default-src 'self'",
@@ -25,11 +38,11 @@ export function contentSecurityPolicy(env: { production: boolean } = { productio
     // The JazzCash hosted checkout is a form POST from the pay page.
     `form-action 'self' ${JAZZCASH_FORM_ORIGINS.join(" ")}`,
     "frame-ancestors 'none'",
-    ...(env.production ? ["upgrade-insecure-requests"] : []),
+    ...(env.https ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
 
-export function securityHeaders(env: { production: boolean } = { production: process.env.NODE_ENV === "production" }) {
+export function securityHeaders(env: HeaderEnv = currentEnv()) {
   const headers = [
     { key: "Content-Security-Policy", value: contentSecurityPolicy(env) },
     { key: "X-Frame-Options", value: "DENY" },
@@ -38,8 +51,7 @@ export function securityHeaders(env: { production: boolean } = { production: pro
     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   ];
-  // HSTS only in production (browsers ignore it over plain http anyway).
-  if (env.production) headers.push({ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" });
+  if (env.https) headers.push({ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" });
   return headers;
 }
 

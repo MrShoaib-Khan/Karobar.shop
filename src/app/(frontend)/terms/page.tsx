@@ -5,7 +5,7 @@ import { LegalPage, type LegalSection } from "@/components/landing/LegalPage";
 import { SITE } from "@/components/landing/site";
 
 export const metadata: Metadata = {
-  title: "Terms of service",
+  title: "Terms of service · Karobar.shop",
   description: "The rules for using Karobar.shop: accounts, beta and pricing, the AI assistant, couriers, payments and customer data.",
   alternates: { canonical: "/terms" },
 };

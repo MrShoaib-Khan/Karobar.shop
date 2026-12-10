@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: SITE.name, template: `%s · ${SITE.name}` },
+  title: SITE.name,
   description: SITE.description,
   applicationName: SITE.name,
 };

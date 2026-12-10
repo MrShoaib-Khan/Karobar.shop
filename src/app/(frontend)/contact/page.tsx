@@ -8,7 +8,7 @@ import Navbar from "@/components/landing/Navbar";
 import { SITE, whatsAppLink } from "@/components/landing/site";
 
 export const metadata: Metadata = {
-  title: "Contact us",
+  title: "Contact us · Karobar.shop",
   description: "Talk to the Karobar.shop team about pricing for your business, the beta, or anything else. We reply on WhatsApp within one working day.",
   alternates: { canonical: "/contact" },
 };

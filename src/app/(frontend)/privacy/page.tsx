@@ -5,7 +5,7 @@ import { LegalPage, type LegalSection } from "@/components/landing/LegalPage";
 import { SITE } from "@/components/landing/site";
 
 export const metadata: Metadata = {
-  title: "Privacy policy",
+  title: "Privacy policy · Karobar.shop",
   description: "How Karobar.shop collects, uses, stores and deletes the data of sellers and their customers.",
   alternates: { canonical: "/privacy" },
 };

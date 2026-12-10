@@ -61,8 +61,8 @@ Set in `next.config.ts` (`headers()`) for every page **and** API response; teste
 
 | Header | Value |
 |---|---|
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://sandbox.jazzcash.com.pk https://payments.jazzcash.com.pk; frame-ancestors 'none'; upgrade-insecure-requests` (dev adds `'unsafe-eval'` and `ws:` for React debugging/HMR, and drops `upgrade-insecure-requests`) |
-| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` (production builds only) |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://sandbox.jazzcash.com.pk https://payments.jazzcash.com.pk; frame-ancestors 'none'; upgrade-insecure-requests` (dev adds `'unsafe-eval'` and `ws:` for React debugging/HMR; `upgrade-insecure-requests` only on HTTPS deployments) |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` — HTTPS production deployments only (built on Vercel, or with an `https://` `APP_URL`), together with `upgrade-insecure-requests`, so a local `next start` on http://localhost keeps working |
 | `X-Frame-Options` | `DENY` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
@@ -70,6 +70,8 @@ Set in `next.config.ts` (`headers()`) for every page **and** API response; teste
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 | `/api/files/*` only | `Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox` — an uploaded file can never run as a page |
 | `X-Powered-By` | removed (`poweredByHeader: false`) |
+
+Expected report: pages that validate forms with zod log one `script-src eval` violation — zod v4 probes `new Function` once to decide whether it may JIT-compile schemas, catches the error and falls back. Nothing breaks; `z.config({ jitless: true })` in the client providers would silence it.
 
 Why `'unsafe-inline'` for scripts: Next.js injects inline bootstrap scripts. The alternative is a per-request nonce from `src/proxy.ts`, which forces every page to render dynamically (no static landing page / CDN cache). Revisit when the app needs a stricter policy (see gaps).
 

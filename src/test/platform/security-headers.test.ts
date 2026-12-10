@@ -40,18 +40,21 @@ describe("security headers (next.config.ts)", () => {
     expect(h["x-frame-options"]).toBe("DENY");
   });
 
-  it("HSTS and upgrade-insecure-requests only in production; no eval in production", () => {
-    const prod = securityHeaders({ production: true });
-    const dev = securityHeaders({ production: false });
+  it("HSTS and upgrade-insecure-requests only for HTTPS production; no eval in production", () => {
+    const prod = securityHeaders({ production: true, https: true });
+    const localStart = securityHeaders({ production: true, https: false });
+    const dev = securityHeaders({ production: false, https: false });
     expect(prod.find((h) => h.key === "Strict-Transport-Security")?.value).toMatch(/max-age=\d{8}/);
+    expect(localStart.find((h) => h.key === "Strict-Transport-Security")).toBeUndefined();
     expect(dev.find((h) => h.key === "Strict-Transport-Security")).toBeUndefined();
-    expect(contentSecurityPolicy({ production: true })).not.toContain("unsafe-eval");
-    expect(contentSecurityPolicy({ production: true })).toContain("upgrade-insecure-requests");
-    expect(contentSecurityPolicy({ production: false })).toContain("unsafe-eval");
+    expect(contentSecurityPolicy({ production: true, https: true })).toContain("upgrade-insecure-requests");
+    expect(contentSecurityPolicy({ production: true, https: false })).not.toContain("upgrade-insecure-requests");
+    expect(contentSecurityPolicy({ production: true, https: true })).not.toContain("unsafe-eval");
+    expect(contentSecurityPolicy({ production: false, https: false })).toContain("unsafe-eval");
   });
 
   it("allows the JazzCash hosted checkout form and nothing else off-site", () => {
-    const csp = contentSecurityPolicy({ production: true });
+    const csp = contentSecurityPolicy({ production: true, https: true });
     expect(csp).toMatch(/form-action 'self' https:\/\/sandbox\.jazzcash\.com\.pk https:\/\/payments\.jazzcash\.com\.pk/);
     expect(csp).toMatch(/connect-src 'self'(;|$)/);
     expect(csp).toMatch(/script-src 'self' 'unsafe-inline'(;|$)/);
