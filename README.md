@@ -1,72 +1,126 @@
 # Karobar.shop
 
-Seller dashboard for Pakistani small businesses: products, orders and customers, WhatsApp/Instagram
-selling with an AI agent, couriers, payments (COD, JazzCash, EasyPaisa, bank transfer) and returns.
+**Apna business, ab smart tareeqay se!** — a seller dashboard for small businesses in Pakistan that
+sell on WhatsApp and Instagram.
 
-- **Stack:** Next.js 16 (App Router, `src/proxy.ts`), React 19, Tailwind 4, MongoDB + Mongoose 9, TanStack Query, zod, Vercel AI SDK (OpenAI or Gemini).
-- **Plan:** [`docs/PLAN.md`](docs/PLAN.md) · **UI rules:** [`docs/UI.md`](docs/UI.md) · **Next.js 16 notes for agents:** [`AGENTS.md`](AGENTS.md)
+One app for products and stock, WhatsApp + Instagram chats with an AI assistant that books orders
+in Urdu, English or Roman Urdu, orders and returns, the cheapest courier with COD, and JazzCash,
+EasyPaisa and bank payments — plus a tracking page for customers and a founder admin console.
 
-## Getting started
+- **Stack:** Next.js 16 (App Router, `src/proxy.ts`), React 19, Tailwind CSS 4, MongoDB + Mongoose 9, TanStack Query, zod, Vercel AI SDK (OpenAI or Gemini), Vitest.
+- **Docs:** [build plan](docs/PLAN.md) · [UI rules](docs/UI.md) · [deploy guide](docs/DEPLOY.md) · [security](docs/SECURITY.md) · [Next.js 16 notes for agents](AGENTS.md)
 
-Requirements: Node.js 20+ and npm. Google Chrome is only needed for `scripts/screenshot.mjs`.
+## Features
+
+| Area | What sellers get |
+|---|---|
+| Products | Up to 5 photos, variants (size/colour, price modifiers), stock with low-stock alerts and auto "out of stock", categories, CSV import/export |
+| Channels | WhatsApp Cloud API and Instagram messaging: connect/disconnect, one inbox, human hand-off, WhatsApp 24-hour rule, send retries |
+| AI assistant | Replies in Urdu, English or Roman Urdu; only quotes real prices/stock; collects details and books orders; order status lookup; operating hours; hand-off; spam limits; playground and store assistant |
+| Orders | Manual + AI orders, status machine with audit log, atomic stock reservation, cancel rules (RTO warning), COD limit, confirmation SLA with auto-cancel |
+| Customers | Derived from orders, segments, risk score (refusals, returns, fake orders), block list, **delete customer data** on request |
+| Shipping | City zones, rate cards for TCS / Leopards / M&P / PostEx, cheapest-courier pick with COD fee, fuel and remote surcharges, booking + labels + tracking (PostEx and Leopards clients, mock for the rest), courier status sync |
+| Payments | COD, JazzCash, EasyPaisa, bank transfer (screenshot proofs), Stripe; public pay page; ledger, COD remittance reconciliation, overdue COD alerts |
+| Returns | Return policy, public tracking page with OTP-verified return / "not received" requests, seller review, refunds, exchanges, courier claims, disputes |
+| Insights & admin | Dashboard stats, reports and notifications (Phase 4A); founder admin with account switcher, invites, plans, billing and activity log (Phase 4B) |
+| Public site | Mobile-first landing page, custom pricing (beta free) with a contact form, privacy policy and terms (drafts), sitemap, robots, manifest, Open Graph image |
+
+Every external service (Meta, AI, couriers, gateways, SMS, email) sits behind an adapter with a
+working **mock**, so the whole product runs end to end without any keys.
+
+## Quick start
+
+Requirements: **Node.js 20+** and npm. Google Chrome only for screenshots.
 
 ```bash
 npm install
-cp .env.example .env.local     # fill in values (see below)
-npm run dev                    # http://localhost:3000, uses MONGODB_URI from .env.local
+npm run dev:memory     # in-memory MongoDB (seeded) + next dev on http://localhost:3000
 ```
 
-No database? Run everything against a throw-away in-memory MongoDB:
+`dev:memory` never touches a real database: it starts a throw-away MongoDB replica set, creates the
+demo accounts and enables the dev-only login used by the screenshot script. Extra arguments go to
+`next dev` (e.g. `npm run dev:memory -- -p 3100`).
+
+| Demo account (in-memory DB only) | Email | Password |
+|---|---|---|
+| Seller ("Ayesha's Boutique") | `demo@karobar.shop` | `Demo1234` |
+| Admin | `admin@karobar.shop` | `Demo1234` |
+
+Want realistic data? With the server running: `BASE_URL=http://localhost:3000 node scripts/e2e/seed-demo-data.mjs`
+(15 products, 10 customers, 20 orders).
+
+Using your own database instead:
 
 ```bash
-npm run dev:memory             # in-memory replica set + demo accounts + next dev
+cp .env.example .env.local   # set MONGODB_URI (a replica set, e.g. Atlas) — see the comments in the file
+npm run dev
 ```
-
-Demo accounts (in-memory DB only): seller `demo@karobar.shop`, admin `admin@karobar.shop`, password `Demo1234`.
 
 ## Environment variables
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `MONGODB_URI` | yes (runtime) | MongoDB connection string. Must be a replica set (Atlas is). Read lazily, so `next build` works without it. |
-| `JWT_SECRET` | yes in production | Signs session cookies (`auth_token`). A dev-only fallback is used outside production. |
-| `DATA_ENCRYPTION_KEY` | yes in production | 32-byte key (64 hex chars) for AES-256-GCM encryption of customer PII. Dev fallback outside production. |
-| `AI_PROVIDER` | no | `openai`, `google` or `mock`. Empty = auto-detect from keys. |
-| `OPENAI_API_KEY` | no | Use OpenAI models. |
-| `GOOGLE_GENERATIVE_AI_API_KEY` / `GEMINI_API_KEY` | no | Use Gemini models (preferred when both keys are set). |
-| `AI_MODEL` | no | Model id override (defaults in `src/lib/ai/provider.ts`). |
-| `ENABLE_DEV_LOGIN` | no | `1` enables `GET /api/dev/login` outside production (screenshots). |
+[`.env.example`](.env.example) lists **every** variable the code reads, grouped (core, AI, Meta,
+SMS, couriers, payments, landing/notifications, billing, dev) with required/optional, defaults and
+where to get each value. A test fails if a new `process.env.X` is added without documenting it.
 
-Without any AI key the app uses a deterministic demo model, so everything still works.
+Only four are required in production: `MONGODB_URI`, `JWT_SECRET`, `DATA_ENCRYPTION_KEY` and
+`CRON_SECRET` (plus `APP_URL` / `NEXT_PUBLIC_APP_URL` for correct links). Everything else switches a
+real provider on instead of its mock.
 
 ## Scripts
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Next.js dev server |
-| `npm run dev:memory` | Dev server on an in-memory MongoDB with demo accounts (never touches your real DB) |
-| `npm run db:memory` | Only start an in-memory MongoDB (seeded) and print `MONGODB_URI=…` |
-| `npm run build` / `npm start` | Production build / server |
-| `npm test` / `npm run test:watch` | Vitest (in-memory MongoDB replica set) |
-| `npm run lint` | ESLint |
+| `npm run dev:memory` | Dev server on an in-memory MongoDB with demo accounts |
+| `npm run dev` | Next.js dev server using `MONGODB_URI` from `.env.local` |
+| `npm run db:memory` | Only start a seeded in-memory MongoDB and print its `MONGODB_URI` |
+| `npm run build` / `npm start` | Production build / server (`MONGODB_URI= npm run build` works — the DB is read lazily) |
+| `npm test` / `npm run test:watch` | Vitest on an in-memory MongoDB replica set |
 | `npm run typecheck` | `tsc --noEmit` |
-| `node scripts/screenshot.mjs <url> <out.png> [w] [h] [--as email] [--impersonate email]` | Headless-Chrome screenshot, optionally signed in (dev login) |
-| `scripts/e2e/` | End-to-end checks against a server on an in-memory DB: `restart-dev.sh` (starts it; `NEXT_MODE=start` serves the last build), `seed-demo-data.mjs` (realistic demo data), `api-journey.mjs` (HTTP walk-through of the seller workflow), `ui-tour.mjs` / `ui-flows.mjs` (headless-Chrome screenshots at 390/360/1440 and clicked-through journeys), `phase2-journey.mjs` / `phase2-ui.mjs` (WhatsApp demo channel + AI agent end to end, and screenshots of the inbox, channels and AI Agent pages; start the server with `CRON_SECRET=e2e-cron-secret`) |
+| `npm run lint` | ESLint (0 errors required) |
+| `node scripts/screenshot.mjs <url> <out.png> [w] [h] [--as email] [--impersonate email]` | Headless-Chrome screenshot, optionally signed in |
+| `scripts/e2e/` | End-to-end helpers against a server on an in-memory DB: `restart-dev.sh` (`NEXT_MODE=start` serves the last build), `seed-demo-data.mjs`, `api-journey.mjs`, `ui-tour.mjs` / `ui-flows.mjs`, `phase2-journey.mjs` / `phase2-ui.mjs` (start the server with `CRON_SECRET=e2e-cron-secret`) |
 
-## Project layout
+## Testing
+
+```bash
+npm test               # all suites (~1–2 min)
+npx vitest run src/services/cron   # one folder
+```
+
+- Every test file gets its own database on a shared in-memory replica set (`src/test/global-setup.ts`). **No test ever connects to a real database.**
+- Route handlers are called directly with a signed session cookie (`src/test/helpers.ts`: `createTestSeller()`, `makeRequest()`, `callRoute()`).
+- `src/test/api/route-guards.test.ts` walks every API route: 401 without a session, 404 across sellers, 403 on admin routes. A new `[param]` route needs a body in `src/test/route-guards/<module>.guard.ts`.
+- `src/test/platform/` checks the security headers, that `.env.example` is complete, and that every cron route is scheduled in `vercel.json`.
+
+"Done" for any change: `npm test`, `npm run typecheck`, `npm run lint` and `MONGODB_URI= npm run build` all pass.
+
+## Scheduled jobs
+
+Vercel Cron calls these with `Authorization: Bearer $CRON_SECRET` (schedules in [`vercel.json`](vercel.json), details in [docs/DEPLOY.md](docs/DEPLOY.md#5-cron-jobs)):
+channel send retries, the order confirmation SLA (auto-cancel), courier tracking sync, overdue COD
+alerts, notification emails and digests, and monthly billing.
+
+## Project structure
 
 ```
 src/
-  app/(frontend)/…        pages (dashboard under /dashboard, admin under /admin)
-  app/(backend)/api/…     route handlers
-  components/ui           shared UI kit (see docs/UI.md)
-  components/dashboard    dashboard shell (sidebar drawer, header, impersonation banner)
-  constants/              statuses, state machines, couriers, channels, provinces
-  lib/                    api · auth · storage (GridFS) · rate-limit · audit · crypto · phone · ai · db · fetcher
-  models/                 Mongoose models (one per file, all seller data scoped by sellerId)
-  services/               business logic
-  validators/             zod schemas shared by client and server
-  test/                   test harness (global in-memory replica set, helpers)
+  app/(frontend)/            pages: landing (home), privacy, terms, contact, auth, dashboard/*, admin, pay, track, print
+  app/(backend)/api/         route handlers (REST, webhooks, cron)
+  app/{sitemap,robots,manifest}.ts, opengraph-image.tsx, icon.svg
+  components/ui/             shared UI kit (see docs/UI.md)
+  components/landing/        public site (server components; only the menu and contact form are client)
+  components/<module>/       dashboard screens per module
+  constants/                 statuses, state machines, couriers, channels, cities
+  lib/                       api · auth · db · crypto · rate-limit · storage (GridFS) · audit · phone ·
+                             ai · agent (engine, no Next imports) · channels · couriers · payments · sms
+  models/                    Mongoose models (all seller data scoped by sellerId)
+  services/                  business logic per module (orders, inventory, customers, channels, agent,
+                             shipping, payments, ledger, returns, refunds, risk, cron, privacy, contact…)
+  validators/                zod schemas shared by client and server
+  proxy.ts                   route protection (replaces middleware in Next 16)
+  test/                      test harness, route-guard registry, platform checks
+scripts/                     dev-memory, db-memory, screenshot, e2e helpers
+docs/                        PLAN, UI, DEPLOY, SECURITY
 ```
 
 ## Conventions (short)
@@ -74,5 +128,5 @@ src/
 - API responses: `{ success: true, data }` / `{ success: false, message, code?, errors? }` via `ok()`, `fail()` and `withApi()` from `@/lib/api`.
 - Every seller-scoped query filters by `sellerId` from `requireSeller(req)` — never from the request body.
 - Money is integer PKR. Phones are E.164 (`+923001234567`), parsed with `normalizePhone()`.
-- Done means `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` all pass.
-- Tests never connect to a real database.
+- Real integrations only from official public docs; otherwise the adapter returns `NOT_CONFIGURED` and the mock is used.
+- Small commits per finished part, prefixed with the module (`orders: …`).
