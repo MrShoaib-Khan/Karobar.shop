@@ -3,29 +3,10 @@
 import { Bell, Mail } from "lucide-react";
 import Link from "next/link";
 
-import { Card, CardBody, CardHeader, ErrorState, SkeletonText, useToast } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { Card, CardBody, CardHeader, ErrorState, SkeletonText, Switch, useToast } from "@/components/ui";
 import { GROUP_INFO, NOTIFICATION_GROUPS, type NotificationGroup } from "@/services/notifications/types";
 
 import { useNotificationPrefs, useSaveNotificationPrefs } from "./hooks";
-
-function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className="flex h-11 w-14 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      <span className={cn("relative h-6 w-11 rounded-full transition", checked ? "bg-emerald-500" : "bg-slate-300")}>
-        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
-      </span>
-    </button>
-  );
-}
 
 /** Settings → Notifications: in-app always on; email per group; daily digest. Saves on each toggle. */
 export default function NotificationPrefsSection() {

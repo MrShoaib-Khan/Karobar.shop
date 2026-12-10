@@ -1,10 +1,10 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { FaInstagram, FaWhatsapp } from "react-icons/fa6";
 
-import { Badge, StatusBadge } from "@/components/ui";
+import { Badge, StatusBadge, Switch } from "@/components/ui";
 import type { ChannelType } from "@/constants/channels";
 import type { ChannelDTO } from "@/lib/channels/dto";
 import { cn } from "@/lib/cn";
@@ -28,10 +28,11 @@ export function ChannelIcon({ type, size = "md", className }: { type: ChannelTyp
   );
 }
 
-export function ChannelStatus({ channel }: { channel: Pick<ChannelDTO, "status" | "isDemo"> }) {
+export function ChannelStatus({ channel }: { channel: Pick<ChannelDTO, "status" | "isDemo"> & { connectedAt?: string | null } }) {
+  const never = channel.status === "disconnected" && !channel.connectedAt;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <StatusBadge status={channel.status} label={channel.status === "connected" ? "Connected" : channel.status === "error" ? "Error" : "Disconnected"} />
+      <StatusBadge status={channel.status} label={channel.status === "connected" ? "Connected" : channel.status === "error" ? "Needs reconnecting" : never ? "Not connected" : "Disconnected"} />
       {channel.status !== "disconnected" && channel.isDemo && <Badge tone="violet">Demo mode</Badge>}
     </span>
   );
@@ -51,26 +52,17 @@ export function Toggle({
   description?: ReactNode;
   disabled?: boolean;
 }) {
+  const id = useId();
   return (
-    <label className={cn("flex min-h-11 cursor-pointer items-center justify-between gap-4", disabled && "cursor-not-allowed opacity-60")}>
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold text-slate-900">{label}</span>
+    <div className={cn("flex min-h-11 items-center justify-between gap-4", disabled && "opacity-60")}>
+      <button type="button" disabled={disabled} onClick={() => onChange(!checked)} className="min-w-0 flex-1 text-left disabled:cursor-not-allowed" tabIndex={-1} aria-hidden>
+        <span id={id} className="block text-sm font-semibold text-slate-900">
+          {label}
+        </span>
         {description && <span className="mt-0.5 block text-xs text-slate-500">{description}</span>}
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-        className={cn(
-          "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
-          checked ? "bg-emerald-500" : "bg-slate-300"
-        )}
-      >
-        <span className={cn("inline-block h-5 w-5 rounded-full bg-white shadow transition-transform", checked ? "translate-x-6" : "translate-x-1")} />
       </button>
-    </label>
+      <Switch checked={checked} onChange={onChange} disabled={disabled} labelledBy={id} className="-mr-1" />
+    </div>
   );
 }
 

@@ -3,7 +3,7 @@
 import { Banknote, CreditCard, Landmark, Smartphone, type LucideIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 
-import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Checkbox, ErrorState, Field, SkeletonText, TextInput, Textarea, useToast } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Checkbox, ErrorState, Field, SkeletonText, Switch, TextInput, Textarea, useToast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { displayPhone } from "@/services/orders/format";
 import type { PaymentSettingsDTO } from "@/types/payments";
@@ -12,23 +12,6 @@ import { formatIban } from "@/validators/payments";
 import { fieldErr, FormAlert } from "../settings/formBits";
 
 import { usePaymentSettings, useSavePaymentSettings } from "./hooks";
-
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className="flex h-11 w-14 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-    >
-      <span className={cn("relative inline-flex h-7 w-12 items-center rounded-full transition", checked ? "bg-emerald-500" : "bg-slate-300")}>
-        <span className={cn("absolute h-5 w-5 rounded-full bg-white shadow transition", checked ? "left-6" : "left-1")} />
-      </span>
-    </button>
-  );
-}
 
 function Method({ icon: Icon, title, description, enabled, onToggle, badge, children }: { icon: LucideIcon; title: string; description: string; enabled: boolean; onToggle: (v: boolean) => void; badge?: ReactNode; children?: ReactNode }) {
   return (

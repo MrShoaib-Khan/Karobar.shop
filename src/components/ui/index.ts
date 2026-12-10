@@ -11,6 +11,7 @@ export { Modal, type ModalProps } from "./Modal";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export { EmptyState, ErrorState } from "./EmptyState";
 export { Skeleton, SkeletonText, SkeletonList } from "./Skeleton";
+export { Switch } from "./Switch";
 export { ToastProvider, useToast, type ToastOptions } from "./Toast";
 export { Tabs, type TabItem } from "./Tabs";
 export { ResponsiveTable, type Column, type ResponsiveTableProps } from "./ResponsiveTable";

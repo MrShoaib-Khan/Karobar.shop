@@ -18,6 +18,7 @@ Every screen follows these rules. Sellers are busy shop owners on phones, not te
 | Lists of records | `ResponsiveTable` (table on md+, stacked cards on phones) + `Pagination` + `SearchInput` + `Tabs` for status filters |
 | Status pills | `StatusBadge status="pending"` (all app statuses mapped in `STATUS_STYLES`), `Badge` for anything else |
 | Forms | `Field` (label + hint + error) wrapping `TextInput` / `Select` / `Textarea` / `Checkbox`; `PhoneInput`, `PasswordInput`, `IconInput` for auth-style fields. Show server field errors from `ApiError.fieldError(name)` |
+| On/off settings | `Switch` (48×28 track in a 44px target; `label` or `labelledBy`) |
 | Dialogs | `Modal` (bottom sheet on phones, footer buttons stack full-width), `ConfirmDialog` for "Are you sure?" |
 | Numbers on dashboards | `StatCard` |
 | Nothing / failed | `EmptyState`, `ErrorState` |

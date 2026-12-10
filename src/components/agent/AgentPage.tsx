@@ -3,7 +3,7 @@
 import { Bot, CheckCircle2, KeyRound } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { Card, ErrorState, PageHeader, SkeletonText, Tabs, useToast } from "@/components/ui";
+import { Card, ErrorState, PageHeader, SkeletonText, Switch, Tabs, useToast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
 import AgentChannels from "./AgentChannels";
@@ -13,23 +13,9 @@ import Playground from "./Playground";
 
 const PROVIDER_LABELS: Record<string, string> = { openai: "OpenAI", google: "Google Gemini", mock: "Demo" };
 
-/** Accessible on/off switch (44px touch target). */
-export function AgentSwitch({ checked, onChange, disabled, label }: { checked: boolean; onChange: (next: boolean) => void; disabled?: boolean; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className="flex h-11 w-16 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20 disabled:opacity-60"
-    >
-      <span className={cn("relative h-7 w-12 rounded-full transition", checked ? "bg-emerald-500" : "bg-slate-300")}>
-        <span className={cn("absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all", checked ? "left-6" : "left-1")} />
-      </span>
-    </button>
-  );
+/** Kept for the agent screens' imports: the kit's switch. */
+export function AgentSwitch(props: { checked: boolean; onChange: (next: boolean) => void; disabled?: boolean; label: string }) {
+  return <Switch {...props} />;
 }
 
 function StatusCard({ settings, ai }: { settings: AgentSettingsDTO; ai: AiStatus }) {
@@ -66,8 +52,7 @@ function StatusCard({ settings, ai }: { settings: AgentSettingsDTO; ai: AiStatus
           </p>
         ) : (
           <p>
-            <span className="font-semibold">AI not configured, using demo replies.</span> Replies are scripted (products, prices and order status still come from your store). Add <code className="rounded bg-amber-100 px-1 text-xs">OPENAI_API_KEY</code> or{" "}
-            <code className="rounded bg-amber-100 px-1 text-xs">GEMINI_API_KEY</code> to enable real replies.
+            <span className="font-semibold">Demo replies for now.</span> The assistant answers from your real products, prices and orders, but with simple ready-made sentences. Full AI replies switch on once Karobar turns them on for your shop.
           </p>
         )}
       </div>
