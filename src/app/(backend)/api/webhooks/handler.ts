@@ -6,10 +6,12 @@
 import { after, type NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api";
+import { clientIp } from "@/lib/auth";
 import { getWebhookAdapter } from "@/lib/channels";
 import { metaAppSecret } from "@/lib/channels/config";
 import type { ChannelType } from "@/constants/channels";
 import { handleInboundEvents } from "@/services/channels/inbound";
+import { rateLimit } from "@/lib/rate-limit";
 
 /** Runs `task` after the response is sent; outside a request scope (tests, scripts) it runs inline. */
 export async function runAfterResponse(task: () => Promise<unknown>): Promise<void> {
@@ -36,6 +38,9 @@ export function webhookHandlers(type: ChannelType) {
 
   async function POST(req: NextRequest) {
     if (!metaAppSecret()) return fail(503, "Webhooks are not configured on this server", { code: "META_NOT_CONFIGURED" });
+    // Generous per-IP cap (Meta delivers from a pool of IPs and retries a 429 later).
+    const limit = await rateLimit(`meta-webhook:${type}:ip:${clientIp(req)}`, 600, 60);
+    if (!limit.allowed) return fail(429, "Too many requests", { code: "RATE_LIMITED", headers: { "Retry-After": "60" } });
     const raw = Buffer.from(await req.arrayBuffer());
     if (!adapter.verifySignature(raw, req.headers)) return fail(401, "Invalid signature", { code: "INVALID_SIGNATURE" });
 

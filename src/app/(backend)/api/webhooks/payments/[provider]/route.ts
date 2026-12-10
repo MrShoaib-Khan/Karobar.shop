@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 
 import { notFound, ok, withApi } from "@/lib/api";
+import { clientIp } from "@/lib/auth";
 import { appBaseUrl, type GatewayName } from "@/lib/payments";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { handleGatewayCallback } from "@/services/payments";
 
 type Params = { provider: string };
@@ -17,6 +19,7 @@ const PROVIDERS: GatewayName[] = ["mock", "jazzcash", "stripe"];
 export const POST = withApi<Params>(async (req, { params }) => {
   const { provider } = await params;
   if (!PROVIDERS.includes(provider as GatewayName)) throw notFound("Unknown payment provider");
+  await enforceRateLimit(`payment-webhook:${provider}:ip:${clientIp(req)}`, 300, 60);
   const body = await req.text();
   const result = await handleGatewayCallback(provider as GatewayName, { body, headers: req.headers });
   if (provider === "jazzcash" && result.payPath) {
