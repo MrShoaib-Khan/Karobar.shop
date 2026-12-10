@@ -40,11 +40,17 @@ export interface ApplyResult {
   orderStatus: OrderStatus | null;
 }
 
-/** Moves the order along, step by step, when the machine allows it (system actor). */
+/**
+ * Moves the order along, step by step, when the machine allows it (system actor). Only forward:
+ * when the order is already on the path, the steps before it are skipped — otherwise a
+ * "returning" update for a return_initiated order would bounce it through shipped (the
+ * re-attempt edge) and back.
+ */
 async function moveOrder(sellerId: Oid, orderId: string, path: OrderStatus[], note: string, session: ClientSession, now: Date): Promise<OrderStatus | null> {
   let order = await Order.findById(orderId, { status: 1 }, { session }).lean<Pick<IOrder, "status">>();
   if (!order) return null;
-  for (const to of path) {
+  const at = path.indexOf(order.status);
+  for (const to of at >= 0 ? path.slice(at + 1) : path) {
     if (order.status === to) continue;
     if (!canTransition(order.status, to)) continue;
     await transitionOrder(sellerId, orderId, to, SYSTEM_ACTOR, { session, note, now });

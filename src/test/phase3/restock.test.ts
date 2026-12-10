@@ -32,6 +32,8 @@ describe("restock exactly once", () => {
     await walk(t.sellerId, t.shipment.id, "returning", "returned");
     const order = await getOrder(t.sellerId, t.order.id);
     expect(order).toMatchObject({ status: "returned", paymentStatus: "unpaid", amountPaid: 0 });
+    // Courier "returning" / "returned" updates move the order forward only (no bounce through shipped).
+    expect(order.statusHistory.map((h) => h.status)).toEqual(["pending", "confirmed", "processing", "shipped", "return_initiated", "returned"]);
     expect([await stockOf(t.suit), await stockOf(t.dupatta)]).toEqual([10, 10]);
 
     // A late "Parcel received back" can't restock again.
