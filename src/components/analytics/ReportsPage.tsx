@@ -1,7 +1,11 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { ChartNoAxesCombined } from "lucide-react";
+
 import { useUrlParams } from "@/components/orders/bits";
-import { PageHeader, Tabs } from "@/components/ui";
+import { ButtonLink, Card, EmptyState, PageHeader, Tabs } from "@/components/ui";
+import { apiGet } from "@/lib/fetcher";
 import { RANGE_KEYS, type RangeKey } from "@/services/analytics/range";
 import type { ReportName } from "@/services/analytics/reports";
 
@@ -29,6 +33,23 @@ export default function ReportsPage() {
   const r: RangeState = range.range === "custom" && !(range.from && range.to) ? { range: "30d" } : range;
 
   const props = { range: r };
+  // A brand-new shop has nothing to chart yet: say so instead of rows of Rs 0.
+  const anyOrder = useQuery({ queryKey: ["orders", "any"], queryFn: () => apiGet<{ total: number }>("/api/orders", { limit: 1 }), staleTime: 60_000 });
+  if (anyOrder.data && anyOrder.data.total === 0) {
+    return (
+      <div className="mx-auto w-full max-w-6xl">
+        <PageHeader title="Reports" description="How your business is doing — compared with the period before." />
+        <Card>
+          <EmptyState
+            icon={ChartNoAxesCombined}
+            title="Reports start with your first order"
+            description="Sales, top products, AI chats, deliveries and money will show up here once orders come in."
+            action={<ButtonLink href="/dashboard/orders/new">Add your first order</ButtonLink>}
+          />
+        </Card>
+      </div>
+    );
+  }
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader title="Reports" description="How your business is doing — compared with the period before." />
