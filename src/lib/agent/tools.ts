@@ -140,36 +140,42 @@ export async function searchProductsFor(sellerId: Types.ObjectId, query: string,
   };
   if (!terms.length) return { products: await latest(), matched: false };
 
+  // Rank every matching product in the database (not a sample), so the best match is found
+  // in a catalogue of thousands. Order: products matching more of the customer's words, then
+  // more of them in the name, then in stock, then a field-weighted score (name/SKU 3, tags and
+  // category 2, description 1), then name.
   const re = new RegExp(terms.map(escapeRe).join("|"), "i");
   const cats = await Category.find({ sellerId, name: re }, { name: 1 }).lean();
-  const catIds = cats.map((c) => c._id);
-  const rows = await Product.find(
-    { ...visible(sellerId), $or: [{ name: re }, { tags: re }, { sku: re }, { description: re }, ...(catIds.length ? [{ categoryId: { $in: catIds } }] : [])] },
-    PRODUCT_FIELDS
-  )
-    .limit(60)
-    .lean<LeanProduct[]>();
+  const matchers = terms.map((t) => {
+    const regex = escapeRe(t);
+    const has = (input: unknown) => ({ $regexMatch: { input: { $ifNull: [input, ""] }, regex, options: "i" } });
+    const catIds = cats.filter((c) => c.name.toLowerCase().includes(t)).map((c) => c._id);
+    return {
+      name: has("$name"),
+      sku: has("$sku"),
+      tags: { $anyElementTrue: [{ $map: { input: { $ifNull: ["$tags", []] }, as: "tag", in: has("$$tag") } }] },
+      category: { $in: ["$categoryId", catIds] },
+      description: has("$description"),
+    };
+  });
+  const when = (cond: unknown, points: number) => ({ $cond: [cond, points, 0] });
+  const rows = await Product.aggregate<LeanProduct>([
+    { $match: { ...visible(sellerId), $or: [{ name: re }, { tags: re }, { sku: re }, { description: re }, ...(cats.length ? [{ categoryId: { $in: cats.map((c) => c._id) } }] : [])] } },
+    {
+      $addFields: {
+        _words: { $add: matchers.map((m) => when({ $or: [m.name, m.sku, m.tags, m.category, m.description] }, 1)) },
+        _nameWords: { $add: matchers.map((m) => when(m.name, 1)) },
+        _inStock: when({ $and: [{ $eq: ["$status", "active"] }, { $gt: ["$stockQuantity", 0] }] }, 1),
+        _score: { $add: matchers.flatMap((m) => [when(m.name, 3), when(m.sku, 3), when(m.tags, 2), when(m.category, 2), when(m.description, 1)]) },
+      },
+    },
+    { $sort: { _words: -1, _nameWords: -1, _inStock: -1, _score: -1, name: 1, _id: 1 } },
+    { $limit: limit },
+    { $project: PRODUCT_FIELDS },
+  ]);
 
   const catNames = await categoryNames(sellerId, rows.map((r) => r.categoryId));
-  const score = (p: LeanProduct) => {
-    const name = p.name.toLowerCase();
-    const tags = (p.tags ?? []).join(" ");
-    const cat = p.categoryId ? (catNames.get(p.categoryId.toString()) ?? "").toLowerCase() : "";
-    const desc = (p.description ?? "").toLowerCase();
-    let s = 0;
-    for (const t of terms) {
-      if (name.includes(t)) s += 3;
-      if (tags.includes(t)) s += 2;
-      if (cat.includes(t)) s += 2;
-      if (desc.includes(t)) s += 1;
-    }
-    return s + (p.status === "active" && p.stockQuantity > 0 ? 0.5 : 0);
-  };
-  const ranked = rows
-    .map((p) => ({ p, s: score(p) }))
-    .sort((a, b) => b.s - a.s || a.p.name.localeCompare(b.p.name))
-    .slice(0, limit)
-    .map(({ p }) => productForAgent(p, catNames));
+  const ranked = rows.map((p) => productForAgent(p, catNames));
   if (!ranked.length) return { products: [], suggestions: await latest(), matched: false };
   return { products: ranked, matched: true };
 }
