@@ -18,7 +18,7 @@ function ChannelCard({ channel }: { channel: ChannelDTO }) {
   const live = channel.status !== "disconnected";
 
   return (
-    <Card className="flex flex-col">
+    <Card className="flex min-w-0 flex-col">
       <div className="flex items-start gap-3 px-4 pt-4 sm:px-5">
         <ChannelIcon type={channel.type} size="lg" />
         <div className="min-w-0 flex-1">

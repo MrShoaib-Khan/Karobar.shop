@@ -6,16 +6,16 @@ import { useState, type FormEvent } from "react";
 
 import { Button, ButtonLink, Card, CardBody, CardHeader, ConfirmDialog, ErrorState, Field, PageHeader, SkeletonText, TextInput, useToast } from "@/components/ui";
 import type { ChannelType } from "@/constants/channels";
-import type { ChannelDTO, ChannelSetupDTO } from "@/lib/channels/dto";
+import type { ChannelDTO } from "@/lib/channels/dto";
 import { isApiError } from "@/lib/fetcher";
 import { formatDateTime } from "@/services/orders/format";
 
 import SimulatorModal from "../inbox/SimulatorModal";
 
 import { CHANNEL_COPY, ChannelIcon, ChannelStatus, CopyField, Toggle } from "./bits";
-import ConnectCard from "./ConnectCard";
+import ConnectCard, { MetaForm, ReconnectCard } from "./ConnectCard";
 import { useChannels, useDisconnectChannel, useSendTestMessage, useSetAgent, useTestChannel } from "./hooks";
-import SetupGuide from "./SetupGuide";
+import AdvancedSetup from "./SetupGuide";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -49,8 +49,7 @@ function ConnectionCard({ channel }: { channel: ChannelDTO }) {
         )}
         <div className="divide-y divide-slate-100">
           <Row label={CHANNEL_COPY[channel.type].handleLabel}>{channel.displayName ?? "—"}</Row>
-          <Row label="Type">{channel.isDemo ? "Demo mode (nothing is really sent)" : channel.type === "whatsapp" ? "WhatsApp Cloud API" : "Instagram messaging"}</Row>
-          {!channel.isDemo && channel.externalAccountId && <Row label={channel.type === "whatsapp" ? "Phone number ID" : "Account ID"}>{channel.externalAccountId}</Row>}
+          <Row label="Connected as">{channel.isDemo ? "Demo mode (nothing is really sent)" : `Your real ${name} account`}</Row>
           {channel.connectedAt && <Row label="Connected">{formatDateTime(channel.connectedAt)}</Row>}
           <Row label="Last customer message">{channel.lastInboundAt ? formatDateTime(channel.lastInboundAt) : "None yet"}</Row>
         </div>
@@ -129,7 +128,7 @@ function TestMessageCard({ type }: { type: ChannelType }) {
   const fieldError = isApiError(send.error) ? send.error.fieldError("to") : undefined;
   return (
     <Card>
-      <CardHeader title="Send a test message" description={type === "whatsapp" ? "Sends Meta's ready-made “hello_world” message to a number." : "Sends a short hello to an Instagram user who has messaged you."} />
+      <CardHeader title="Send a test message" description={type === "whatsapp" ? "Sends WhatsApp’s standard “hello world” greeting to a number, to check messages go out." : "Sends a short hello to an Instagram user who has messaged you."} />
       <CardBody>
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-start">
           <Field label={type === "whatsapp" ? "Phone number" : "Customer's Instagram ID"} error={fieldError} className="flex-1">
@@ -149,23 +148,6 @@ function TestMessageCard({ type }: { type: ChannelType }) {
   );
 }
 
-function WebhookCard({ type, setup }: { type: ChannelType; setup: ChannelSetupDTO }) {
-  return (
-    <Card>
-      <CardHeader title="Webhook settings" description="Paste these into Meta's webhook settings for your app." />
-      <CardBody className="space-y-4">
-        <CopyField label="Callback URL" value={setup.webhookUrls[type]} />
-        {setup.verifyToken ? (
-          <CopyField label="Verify token" value={setup.verifyToken} secret />
-        ) : (
-          <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-600">The verify token appears here once real connections are switched on for this server.</p>
-        )}
-        <p className="text-xs text-slate-500">Subscribe to the “messages” field. Graph API {setup.graphVersion}.</p>
-      </CardBody>
-    </Card>
-  );
-}
-
 export default function ChannelDetail({ type }: { type: ChannelType }) {
   const query = useChannels();
   const [simulating, setSimulating] = useState(false);
@@ -178,7 +160,7 @@ export default function ChannelDetail({ type }: { type: ChannelType }) {
     <>
       <PageHeader
         backLink={
-          <Link href="/dashboard/channels" className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800">
+          <Link href="/dashboard/channels" className="inline-flex min-h-11 items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800">
             <ArrowLeft size={16} aria-hidden /> Social channels
           </Link>
         }
@@ -213,23 +195,26 @@ export default function ChannelDetail({ type }: { type: ChannelType }) {
           <SkeletonText lines={6} />
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="min-w-0 space-y-4 lg:col-span-2">
-            {live ? (
-              <>
-                <ConnectionCard channel={channel} />
-                <AgentCard channel={channel} />
-                <TestMessageCard type={type} />
-                {channel.status === "error" && !channel.isDemo && <ConnectCard type={type} metaConfigured={setup.metaConfigured} reconnect />}
-              </>
-            ) : (
-              <ConnectCard type={type} metaConfigured={setup.metaConfigured} />
-            )}
-          </div>
-          <div className="min-w-0 space-y-4">
-            <SetupGuide type={type} />
-            <WebhookCard type={type} setup={setup} />
-          </div>
+        <div className="max-w-3xl space-y-4">
+          {live ? (
+            <>
+              <ConnectionCard channel={channel} />
+              <AgentCard channel={channel} />
+              <TestMessageCard type={type} />
+              {channel.status === "error" && !channel.isDemo && <ReconnectCard type={type} metaConfigured={setup.metaConfigured} />}
+              {channel.isDemo ? (
+                <AdvancedSetup type={type} setup={setup} title={`Advanced: switch to your real ${copy.name} account`}>
+                  <MetaForm type={type} metaConfigured={setup.metaConfigured} />
+                </AdvancedSetup>
+              ) : (
+                <AdvancedSetup type={type} setup={setup} title="Advanced: connection details" description="IDs and webhook settings, for your developer." showSteps={false}>
+                  {channel.externalAccountId && <CopyField label={type === "whatsapp" ? "Phone number ID" : "Instagram account ID"} value={channel.externalAccountId} />}
+                </AdvancedSetup>
+              )}
+            </>
+          ) : (
+            <ConnectCard type={type} setup={setup} />
+          )}
         </div>
       )}
       {simulating && <SimulatorModal open onClose={() => setSimulating(false)} channels={query.data?.channels ?? []} defaultType={type} />}

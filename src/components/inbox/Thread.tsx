@@ -119,7 +119,7 @@ export default function Thread({ id, onBack }: { id: string; onBack: () => void 
         <div className="flex gap-2 overflow-x-auto border-b border-slate-100 bg-white px-3 py-2 [scrollbar-width:none] sm:px-4">
           {c.status === "closed" && <StatusBadge status="closed" />}
           {detail.customer && (
-            <Link href={`/dashboard/customers/${detail.customer.id}`} className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 hover:text-emerald-700">
+            <Link href={`/dashboard/customers/${detail.customer.id}`} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 hover:text-emerald-700">
               <User size={12} aria-hidden /> {detail.customer.name}
               {detail.customer.isBlocked && <span className="text-red-600"> · Blocked</span>}
             </Link>
@@ -128,7 +128,7 @@ export default function Thread({ id, onBack }: { id: string; onBack: () => void 
             <Link
               key={o.id}
               href={`/dashboard/orders/${o.id}`}
-              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100"
             >
               <ShoppingBag size={12} aria-hidden /> Order {o.orderNumber}
               {c.orderIds.includes(o.id) && <span className="font-medium text-violet-700"> · by AI</span>}

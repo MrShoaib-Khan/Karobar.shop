@@ -92,7 +92,7 @@ export default function AgentPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader title="AI Agent" description="Your 24/7 sales assistant: answers customers in Urdu, Roman Urdu or English and books orders." />
-      <Tabs<Tab> ariaLabel="AI agent sections" items={TABS.map((t) => ({ value: t.value, label: t.label }))} value={tab} onChange={setTab} className="mb-4 lg:hidden" />
+      <Tabs<Tab> ariaLabel="AI agent sections" items={TABS.map((t) => ({ value: t.value, label: t.label }))} value={tab} onChange={setTab} bleed={false} className="mb-4 lg:hidden" />
       {isLoading ? (
         <Card className="p-5">
           <SkeletonText lines={8} />
