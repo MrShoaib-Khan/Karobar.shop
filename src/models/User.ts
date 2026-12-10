@@ -59,6 +59,16 @@ export interface IUser extends Timestamps {
   /** Set when the seller asks to delete their account; an admin processes it (Phase 4). */
   deletionRequestedAt?: Date | null;
   deletionReason?: string | null;
+  /** Notification preferences (Phase 4A): in-app is always on; email per group, daily digest. */
+  notificationPrefs?: INotificationPrefs | null;
+}
+
+export interface INotificationPrefs {
+  /** Email on/off per notification group (see services/notifications/types); missing keys use the defaults. */
+  email?: Record<string, boolean> | null;
+  dailyDigest: boolean;
+  /** PK day (YYYY-MM-DD) the last digest went out; claimed atomically by the digest cron. */
+  lastDigestOn?: string | null;
 }
 
 export type UserDoc = HydratedDocument<IUser>;
@@ -106,6 +116,11 @@ const userSchema = new Schema<IUser>(
     lastLoginAt: { type: Date, default: null },
     deletionRequestedAt: { type: Date, default: null },
     deletionReason: { type: String, trim: true, maxlength: 500, default: null },
+    notificationPrefs: {
+      email: { type: Schema.Types.Mixed, default: null },
+      dailyDigest: { type: Boolean, default: false },
+      lastDigestOn: { type: String, default: null },
+    },
   },
   { timestamps: true, versionKey: false }
 );
