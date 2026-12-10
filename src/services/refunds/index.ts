@@ -26,7 +26,7 @@ import { completeRefundSchema, createRefundSchema, failRefundSchema, refundListQ
 
 import { runInTransaction } from "../inventory/transaction";
 import { audit, iso, itemsValue, loadSellerOrder, oid, paidOnOrder, toActorDoc, type Oid, type ServiceOptions } from "../returns/common";
-import { smsCustomer } from "../returns/notify";
+import { notifySeller, smsCustomer } from "../returns/notify";
 
 export const REFUND_ERROR_CODES = {
   NOTHING_TO_REFUND: "NOTHING_TO_REFUND",
@@ -212,6 +212,23 @@ export async function createRefund(sellerId: Oid, orderId: string | Types.Object
       { $push: { auditLog: audit(actor, "refund.created", undefined, `${formatRs(data.amount)} refund recorded (${REFUND_METHOD_LABELS[method]}) — ${data.reason}`) } },
       { session }
     );
+    // Refunds the seller didn't type in themselves (cancellations, returns, exchanges) are money
+    // they now owe the customer: tell them once, with a link to the refunds list.
+    if ((options.source ?? "manual") !== "manual") {
+      await notifySeller(
+        sellerId,
+        {
+          type: "refund_due",
+          title: `Refund due: ${formatRs(data.amount)} for ${order.orderNumber}`,
+          body: `${order.customerSnapshot?.name ?? "Customer"} — ${data.reason}. Send it by ${REFUND_METHOD_LABELS[method]}, then mark it paid.`,
+          link: "/dashboard/returns?tab=refunds",
+          severity: "warning",
+          data: { orderId: order._id.toString(), refundId: refund._id.toString() },
+          dedupeKey: `refund:${refund._id.toString()}:due`,
+        },
+        session
+      );
+    }
     return toRefundDTO(refund.toObject(), order);
   }, options.session);
 }

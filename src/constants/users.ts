@@ -49,6 +49,7 @@ export const NOTIFICATION_TYPES = [
   "low_stock",
   "out_of_stock",
   "return_requested",
+  "refund_due",
   "courier_return",
   "cod_overdue",
   "payment_proof",

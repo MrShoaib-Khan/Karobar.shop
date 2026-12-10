@@ -2,6 +2,7 @@
 import type { ClientSession } from "mongoose";
 
 import { sendSms } from "@/lib/sms";
+import type { NotificationType } from "@/constants/users";
 import { Notification, type NotificationSeverity } from "@/models/Notification";
 import type { IOrder } from "@/models/Order";
 import { User } from "@/models/User";
@@ -38,14 +39,14 @@ export async function smsCustomer(sellerId: Oid, order: Pick<IOrder, "customerSn
 
 export async function notifySeller(
   sellerId: Oid,
-  input: { title: string; body?: string; link?: string; severity?: NotificationSeverity; data?: Record<string, unknown>; dedupeKey?: string },
+  input: { title: string; body?: string; link?: string; severity?: NotificationSeverity; data?: Record<string, unknown>; dedupeKey?: string; type?: NotificationType },
   session?: ClientSession | null
 ): Promise<void> {
   await Notification.create(
     [
       {
         sellerId: oid(sellerId),
-        type: "return_requested",
+        type: input.type ?? "return_requested",
         severity: input.severity ?? "warning",
         title: input.title.slice(0, 200),
         body: input.body?.slice(0, 2000),
