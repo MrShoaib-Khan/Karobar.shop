@@ -26,7 +26,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   shipped: "Shipped",
   delivered: "Delivered",
   cancelled: "Cancelled",
-  return_initiated: "Return initiated",
+  return_initiated: "Return started",
   returned: "Returned",
 };
 

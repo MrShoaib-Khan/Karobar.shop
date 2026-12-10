@@ -127,7 +127,7 @@ describe("orders API", () => {
     expect(csv.headers.get("content-type")).toContain("text/csv");
     expect(csv.headers.get("content-disposition")).toMatch(/attachment; filename="orders-/);
     expect(csv.body).toContain("KRB-1001");
-    expect(csv.body).toContain("Return initiated");
+    expect(csv.body).toContain("Return started");
   });
 
   it("records an impersonating admin as the actor", async () => {

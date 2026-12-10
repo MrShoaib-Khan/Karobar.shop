@@ -137,7 +137,7 @@ function RecentRemittances() {
                 {courierLabel(r.courier)} <span className="font-normal text-slate-500">· {formatDate(`${r.remittedAt}T12:00:00+05:00`)}</span>
               </p>
               <p className="truncate text-slate-500">
-                {r.lines.filter((l) => l.received > 0).length} parcels{r.reference ? ` · ${r.reference}` : ""}
+                {((n) => `${n} parcel${n === 1 ? "" : "s"}`)(r.lines.filter((l) => l.received > 0).length)}{r.reference ? ` · ${r.reference}` : ""}
               </p>
             </div>
             <div className="shrink-0 text-right">

@@ -32,7 +32,7 @@ export function RefundRow({ refund, showOrder = true }: { refund: RefundDTO; sho
         <p className="mt-0.5 text-sm text-slate-600">
           {showOrder && (
             <>
-              <Link href={`/dashboard/orders/${refund.orderId}`} className="font-semibold text-emerald-700 hover:underline">
+              <Link href={`/dashboard/orders/${refund.orderId}`} className="-my-3 inline-block py-3 font-semibold text-emerald-700 hover:underline">
                 {refund.orderNumber}
               </Link>{" "}
               · {refund.customerName} ·{" "}
@@ -104,7 +104,7 @@ export function ClaimRow({ claim, showOrder = true }: { claim: ClaimDTO; showOrd
         <p className="mt-0.5 text-sm text-slate-600">
           {showOrder && (
             <>
-              <Link href={`/dashboard/orders/${claim.orderId}`} className="font-semibold text-emerald-700 hover:underline">
+              <Link href={`/dashboard/orders/${claim.orderId}`} className="-my-3 inline-block py-3 font-semibold text-emerald-700 hover:underline">
                 {claim.orderNumber}
               </Link>{" "}
               ·{" "}
