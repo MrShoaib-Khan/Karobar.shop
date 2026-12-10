@@ -25,11 +25,12 @@ import {
   useToast,
   type Column,
 } from "@/components/ui";
-import { cn } from "@/lib/cn";
 import { isApiError } from "@/lib/fetcher";
 import { addressLine, displayPhone, formatDate, formatDateTime, formatRs } from "@/services/orders/format";
 import type { CustomerDTO } from "@/types/customer";
 import type { OrderSummaryDTO } from "@/types/order";
+
+import { CustomerRisk } from "../returns/bits";
 
 import CustomerFormModal from "./CustomerFormModal";
 import { useBlockCustomer, useCustomer } from "./hooks";
@@ -43,11 +44,6 @@ const orderColumns: Column<OrderSummaryDTO>[] = [
   { key: "status", header: "Status", hideOnMobile: true, cell: (o) => <StatusBadge status={o.status} /> },
 ];
 
-function riskTone(score: number) {
-  if (score >= 60) return { label: "High risk", bar: "bg-red-500", text: "text-red-700" };
-  if (score >= 30) return { label: "Medium risk", bar: "bg-amber-500", text: "text-amber-700" };
-  return { label: "Low risk", bar: "bg-emerald-500", text: "text-emerald-700" };
-}
 
 export default function CustomerDetail() {
   const { id } = useParams<{ id: string }>();
@@ -91,7 +87,6 @@ function CustomerView({ customer, orders }: { customer: CustomerDTO; orders: Ord
   const [blocking, setBlocking] = useState(false);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string>();
-  const risk = riskTone(customer.riskScore);
 
   const toggleBlock = () => {
     if (!customer.isBlocked && !reason.trim()) return setReasonError("Tell us why you're blocking this customer");
@@ -219,18 +214,9 @@ function CustomerView({ customer, orders }: { customer: CustomerDTO; orders: Ord
           </Card>
 
           <Card>
-            <CardHeader title="Risk" description="From cancellations, refused parcels and returns." />
-            <CardBody className="space-y-2">
-              <div className="flex items-baseline justify-between">
-                <span className={cn("text-sm font-semibold", risk.text)}>{risk.label}</span>
-                <span className="text-sm font-bold tabular-nums text-slate-900">{customer.riskScore}/100</span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={customer.riskScore} aria-label="Risk score">
-                <div className={cn("h-full rounded-full", risk.bar)} style={{ width: `${Math.max(3, customer.riskScore)}%` }} />
-              </div>
-              <p className="text-xs text-slate-500">
-                {customer.stats.cancelledCount} cancelled · {customer.stats.returnedCount} returned. Automatic scoring is coming soon.
-              </p>
+            <CardHeader title="Risk" description="From refused parcels, cancellations, returns and fake orders." />
+            <CardBody>
+              <CustomerRisk customerId={customer.id} />
             </CardBody>
           </Card>
 

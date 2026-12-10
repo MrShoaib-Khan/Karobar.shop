@@ -20,6 +20,7 @@ import { addressInputSchema } from "@/validators/customers";
 import { orderCustomerInputSchema } from "@/validators/orders";
 
 import { lookupCustomer } from "../customers/hooks";
+import { RiskWarning } from "../returns/bits";
 
 import { CityOptions, Row } from "./bits";
 import CartLines from "./CartLines";
@@ -221,6 +222,7 @@ export default function NewOrderWizard() {
           </div>
         </div>
       )}
+      {e164 && !lookup.isFetching && found && !found.isBlocked && found.riskScore >= 30 && <RiskWarning customerId={found.id} name={found.name} score={found.riskScore} />}
       {e164 && !lookup.isFetching && found?.isBlocked && (
         <div role="alert" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3">
           <Ban size={20} className="mt-0.5 shrink-0 text-red-600" aria-hidden />
