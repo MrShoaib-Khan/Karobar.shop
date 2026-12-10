@@ -15,7 +15,7 @@ export interface IPlanTerms {
   aiFeePerOrder: number;
   /** % added to courier cost (seller only sees the final rate). */
   shippingMarkupPercent: number;
-  /** Orders per month free of commission / AI fee. */
+  /** Delivered orders per month free of commission (the month's first N, by delivery time). */
   freeOrdersPerMonth: number;
   notes?: string;
 }
@@ -31,6 +31,15 @@ export interface IPricingPlan extends IPlanTerms, Timestamps {
   validUntil?: Date | null;
   createdBy?: Types.ObjectId | null;
   updatedBy?: Types.ObjectId | null;
+  // --- Phase 4B plan history (every change is a new document; older versions keep their dates) ---
+  /** 1, 2, 3… per seller. */
+  version?: number;
+  /** Saved for a future date (next billing period); becomes the active plan on `validFrom`. */
+  scheduled?: boolean;
+  /** A scheduled change that was replaced or withdrawn before it started. */
+  cancelledAt?: Date | null;
+  /** Why the plan changed (admin note shown in plan history). */
+  changeNote?: string | null;
 }
 
 export type PricingPlanDoc = HydratedDocument<IPricingPlan>;
@@ -65,6 +74,10 @@ const pricingPlanSchema = new Schema<IPricingPlan>(
     validUntil: { type: Date, default: null },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    version: { type: Number, default: 1 },
+    scheduled: { type: Boolean, default: false },
+    cancelledAt: { type: Date, default: null },
+    changeNote: { type: String, trim: true, maxlength: 500, default: null },
   },
   { timestamps: true, versionKey: false }
 );

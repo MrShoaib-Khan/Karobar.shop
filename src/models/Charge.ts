@@ -25,7 +25,21 @@ export interface ICharge extends Timestamps {
   /** Admin user id. */
   createdBy: Types.ObjectId;
   notes?: string;
+  // --- Phase 4B ---
+  /** "monthly" charges repeat: the cron adds next month's copy (parentChargeId → the first charge). */
+  frequency?: ChargeFrequency;
+  /** On the first charge of a monthly series: false once the admin stops it. */
+  recurringActive?: boolean;
+  parentChargeId?: Types.ObjectId | null;
+  /** "2026-12" — the month a monthly charge is for (one per series per month). */
+  periodKey?: string | null;
+  waivedAt?: Date | null;
+  waivedReason?: string | null;
+  cancelledAt?: Date | null;
 }
+
+export const CHARGE_FREQUENCIES = ["one_off", "monthly"] as const;
+export type ChargeFrequency = (typeof CHARGE_FREQUENCIES)[number];
 
 export type ChargeDoc = HydratedDocument<ICharge>;
 
@@ -42,12 +56,21 @@ const chargeSchema = new Schema<ICharge>(
     invoiceId: { type: Schema.Types.ObjectId, ref: "Invoice", default: null },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     notes: { type: String, trim: true, maxlength: 2000 },
+    frequency: { type: String, enum: CHARGE_FREQUENCIES, default: "one_off" },
+    recurringActive: { type: Boolean, default: false },
+    parentChargeId: { type: Schema.Types.ObjectId, ref: "Charge", default: null },
+    periodKey: { type: String, default: null },
+    waivedAt: { type: Date, default: null },
+    waivedReason: { type: String, trim: true, maxlength: 500, default: null },
+    cancelledAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false }
 );
 
 chargeSchema.index({ sellerId: 1, status: 1, createdAt: -1 });
 chargeSchema.index({ status: 1, dueDate: 1 });
+// One copy of a monthly charge per month (the first charge is its own series root).
+chargeSchema.index({ parentChargeId: 1, periodKey: 1 }, { unique: true, partialFilterExpression: { parentChargeId: { $type: "objectId" } } });
 
 const Charge = defineModel<ICharge>("Charge", chargeSchema);
 export { Charge };

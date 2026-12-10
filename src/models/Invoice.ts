@@ -49,6 +49,24 @@ export interface IInvoice extends Timestamps {
   planSnapshot?: IPlanTerms | null;
   notes?: string;
   createdBy?: Types.ObjectId | null;
+  // --- Phase 4B ---
+  /** Admin-only numbers behind the invoice (never sent to the seller — the shipping margin is hidden). */
+  usage?: IInvoiceUsage | null;
+  voidedAt?: Date | null;
+  voidReason?: string | null;
+}
+
+/** What the billing engine counted for the period (admin-only). */
+export interface IInvoiceUsage {
+  deliveredOrders: number;
+  /** Delivered order value after refunds, integer PKR. */
+  deliveredValue: number;
+  freeOrders: number;
+  commissionBase: number;
+  aiOrders: number;
+  shipments: number;
+  /** Platform shipping markup earned on parcels booked in the period (already collected in the shipping price; not billed). */
+  shippingMargin: number;
 }
 
 export type InvoiceDoc = HydratedDocument<IInvoice>;
@@ -95,6 +113,9 @@ const invoiceSchema = new Schema<IInvoice>(
     planSnapshot: { type: Schema.Types.Mixed, default: null },
     notes: { type: String, trim: true },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    usage: { type: Schema.Types.Mixed, default: null },
+    voidedAt: { type: Date, default: null },
+    voidReason: { type: String, trim: true, maxlength: 500, default: null },
   },
   { timestamps: true, versionKey: false }
 );
@@ -102,6 +123,7 @@ const invoiceSchema = new Schema<IInvoice>(
 invoiceSchema.index({ invoiceNumber: 1 }, { unique: true });
 invoiceSchema.index({ sellerId: 1, periodKey: 1 }, { unique: true, partialFilterExpression: { status: { $in: INVOICE_STATUSES.filter((s) => s !== "void") } } });
 invoiceSchema.index({ status: 1, dueAt: 1 });
+invoiceSchema.index({ periodKey: 1, status: 1 });
 
 const Invoice = defineModel<IInvoice>("Invoice", invoiceSchema);
 export { Invoice };
