@@ -30,7 +30,7 @@ export function useLogout() {
     mutationFn: () => apiPost("/api/auth/logout"),
     onSettled: () => {
       queryClient.clear();
-      window.location.assign("/auth/login");
+      window.location.replace("/auth/login");
     },
   });
 }
@@ -42,7 +42,7 @@ export function useStopImpersonation() {
     mutationFn: () => apiPost<{ redirectTo: string }>("/api/admin/impersonate/stop"),
     onSuccess: (data) => {
       queryClient.clear();
-      window.location.assign(data.redirectTo ?? "/admin");
+      window.location.replace(data.redirectTo ?? "/admin");
     },
   });
 }

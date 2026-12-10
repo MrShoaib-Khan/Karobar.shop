@@ -314,7 +314,7 @@ export async function requestReattempt(sellerId: Oid, shipmentId: string, actor:
       $set: { reattempt: { requestedAt: now, method, note: options.note ?? null } },
       $push: { auditLog: auditEntry(toActorDoc(actor), "shipment.reattempt_requested", undefined, method === "api" ? "Sent to courier" : "Seller to contact courier") },
     },
-    { new: true }
+    { returnDocument: "after" }
   ).lean<IShipment>();
   await Notification.updateMany({ sellerId: s.sellerId, "data.shipmentId": s._id.toString(), type: "courier_return", readAt: null }, { $set: { readAt: now } });
   return { ...toShipmentDTO(updated!), instructions };
@@ -333,7 +333,7 @@ export async function acceptReturn(sellerId: Oid, shipmentId: string, actor: Act
     const updated = await Shipment.findOneAndUpdate(
       { _id: s._id },
       { $set: { returnAcceptedAt: s.returnAcceptedAt ?? now, "reattempt.requestedAt": null }, $push: { auditLog: auditEntry(toActorDoc(actor), "shipment.return_accepted") } },
-      { new: true, session }
+      { returnDocument: "after", session }
     ).lean<IShipment>();
     await Notification.updateMany({ sellerId: s.sellerId, "data.shipmentId": s._id.toString(), type: "courier_return", readAt: null }, { $set: { readAt: now } }, { session });
     return toShipmentDTO(updated!);

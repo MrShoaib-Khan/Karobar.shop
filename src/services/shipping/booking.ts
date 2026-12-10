@@ -242,7 +242,7 @@ export async function bookShipment(sellerId: Oid, input: BookShipmentInput, acto
             auditLog: auditEntry(by, "shipment.booked", undefined, `${courierName(courier)} ${booking.trackingNumber}`),
           },
         },
-        { session, new: true }
+        { session, returnDocument: "after" }
       ).lean<IShipment>();
       if (order.status === "confirmed") await transitionOrder(sellerId, order._id.toString(), "processing", actor, { session, note: `Courier booked: ${courierName(courier)}`, now });
       const res = await Order.updateOne(
@@ -365,7 +365,7 @@ export async function markCancelled(sellerId: Oid, shipment: IShipment, actor: A
         auditLog: auditEntry(by, "shipment.cancelled", undefined, opts.reason),
       },
     },
-    { session, new: true }
+    { session, returnDocument: "after" }
   ).lean<IShipment>();
   if (!updated) throw new HttpError(409, "This parcel was just updated. Refresh and try again.", { code: SHIPPING_ERROR_CODES.INVALID_ACTION });
   await cancelShippingCharge(updated, session);
@@ -442,7 +442,7 @@ export async function editShipment(sellerId: Oid, shipmentId: string, input: Edi
         },
         $push: { auditLog: auditEntry(by, "shipment.updated", changes) },
       },
-      { session, new: true, runValidators: true }
+      { session, returnDocument: "after", runValidators: true }
     ).lean<IShipment>();
     if (!updated) throw new HttpError(409, SHIPMENT_LOCKED_MESSAGE, { code: SHIPPING_ERROR_CODES.SHIPMENT_LOCKED });
     await updateShippingCharge(updated, session);
@@ -490,7 +490,7 @@ export async function requestPickup(sellerId: Oid, shipmentIds: string[], actor:
               auditLog: auditEntry(by, "shipment.pickup_requested", undefined, res.reference ?? undefined),
             },
           },
-          { new: true }
+          { returnDocument: "after" }
         ).lean<IShipment>();
         if (updated) requested.push(toShipmentDTO(updated));
       }

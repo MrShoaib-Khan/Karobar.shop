@@ -29,7 +29,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const me = useMe();
   useEffect(() => {
     if (isApiError(me.error) && me.error.status === 401) {
-      window.location.assign(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
+      window.location.replace(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
     }
   }, [me.error]);
 

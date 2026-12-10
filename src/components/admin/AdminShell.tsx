@@ -199,8 +199,8 @@ function Shell({ children }: { children: ReactNode }) {
   const me = useAdminMe();
   useEffect(() => {
     if (!isApiError(me.error)) return;
-    if (me.error.status === 401) window.location.assign(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
-    else if (me.error.status === 403) window.location.assign("/dashboard");
+    if (me.error.status === 401) window.location.replace(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
+    else if (me.error.status === 403) window.location.replace("/dashboard");
   }, [me.error]);
 
   return (
