@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Card, ErrorState, PageHeader, SkeletonText, Tabs, useToast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
+import AgentChannels from "./AgentChannels";
 import AgentSettingsForm from "./AgentSettingsForm";
 import { useAgentSettings, useSaveAgentSettings, type AgentSettingsDTO, type AiStatus } from "./hooks";
 import Playground from "./Playground";
@@ -46,7 +47,7 @@ function StatusCard({ settings, ai }: { settings: AgentSettingsDTO; ai: AiStatus
           <p className="font-bold text-slate-900">
             {settings.agentName} is {enabled ? "on" : "off"}
           </p>
-          <p className="text-sm text-slate-500">{enabled ? "Replying to customers on WhatsApp and Instagram." : "Customer chats go straight to your inbox."}</p>
+          <p className="text-sm text-slate-500">{enabled ? "Replying to customers on the channels below." : "Off everywhere. Every customer message waits for you in the Inbox."}</p>
         </div>
         <AgentSwitch
           checked={enabled}
@@ -65,7 +66,7 @@ function StatusCard({ settings, ai }: { settings: AgentSettingsDTO; ai: AiStatus
           </p>
         ) : (
           <p>
-            <span className="font-semibold">Demo mode.</span> Replies are scripted (products, prices and order status still come from your store). Add <code className="rounded bg-amber-100 px-1 text-xs">OPENAI_API_KEY</code> or{" "}
+            <span className="font-semibold">AI not configured, using demo replies.</span> Replies are scripted (products, prices and order status still come from your store). Add <code className="rounded bg-amber-100 px-1 text-xs">OPENAI_API_KEY</code> or{" "}
             <code className="rounded bg-amber-100 px-1 text-xs">GEMINI_API_KEY</code> to enable real replies.
           </p>
         )}
@@ -104,6 +105,7 @@ export default function AgentPage() {
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px]">
           <div className={cn("min-w-0 space-y-4", tab === "test" && "hidden lg:block")}>
             <StatusCard settings={data.settings} ai={data.ai} />
+            <AgentChannels masterOn={data.settings.enabled} />
             <AgentSettingsForm settings={data.settings} />
           </div>
           <div className={cn("min-w-0 lg:sticky lg:top-4", tab === "settings" && "hidden lg:block")}>

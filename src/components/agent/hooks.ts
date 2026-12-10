@@ -30,6 +30,7 @@ export function useSaveAgentSettings() {
     onSuccess: (data) => {
       queryClient.setQueryData(AGENT_SETTINGS_KEY, data);
       void queryClient.invalidateQueries({ queryKey: AGENT_STATS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["inbox"] }); // the inbox shows whether the AI is on
     },
   });
 }
