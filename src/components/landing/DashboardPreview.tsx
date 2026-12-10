@@ -25,29 +25,29 @@ import { SectionHeading } from "./SectionHeading";
 
 const NAV: { title: string; items: { icon: LucideIcon; label: string; active?: boolean; count?: number; badge?: string }[] }[] = [
   {
-    title: "Main menu",
+    title: "Every day",
     items: [
-      { icon: LayoutDashboard, label: "Dashboard", active: true },
-      { icon: Package, label: "Products" },
+      { icon: LayoutDashboard, label: "Home", active: true },
       { icon: ShoppingCart, label: "Orders" },
+      { icon: Inbox, label: "Inbox", count: 2 },
+      { icon: Package, label: "Products" },
       { icon: Users, label: "Customers" },
     ],
   },
   {
-    title: "Communication",
-    items: [
-      { icon: Inbox, label: "Inbox", count: 2 },
-      { icon: MessageCircle, label: "Social Channels" },
-      { icon: Bot, label: "AI Agent", badge: "New" },
-    ],
-  },
-  {
-    title: "Business",
+    title: "Money & delivery",
     items: [
       { icon: Truck, label: "Shipping" },
       { icon: Wallet, label: "Payments" },
       { icon: RotateCcw, label: "Returns" },
+    ],
+  },
+  {
+    title: "Grow",
+    items: [
       { icon: ChartNoAxesCombined, label: "Reports" },
+      { icon: Bot, label: "AI Agent" },
+      { icon: MessageCircle, label: "Channels" },
       { icon: Settings, label: "Settings" },
     ],
   },

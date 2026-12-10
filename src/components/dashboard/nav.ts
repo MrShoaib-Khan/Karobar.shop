@@ -40,20 +40,30 @@ export interface NavGroup {
 /** Every sidebar destination lives under /dashboard. */
 export const NAV_GROUPS: NavGroup[] = [
   {
-    title: "Main menu",
+    title: "Every day",
     items: [
-      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-      { label: "Products", href: "/dashboard/products", icon: Package },
+      { label: "Home", href: "/dashboard", icon: LayoutDashboard },
       { label: "Orders", href: "/dashboard/orders", icon: ShoppingCart },
+      { label: "Inbox", href: "/dashboard/inbox", icon: Inbox, count: "inbox" },
+      { label: "Products", href: "/dashboard/products", icon: Package },
       { label: "Customers", href: "/dashboard/customers", icon: Users },
     ],
   },
   {
-    title: "Communication",
+    title: "Money & delivery",
     items: [
-      { label: "Inbox", href: "/dashboard/inbox", icon: Inbox, count: "inbox" },
+      { label: "Shipping", href: "/dashboard/shipping", icon: Truck },
+      { label: "Payments", href: "/dashboard/payments", icon: Wallet },
+      { label: "Returns", href: "/dashboard/returns", icon: RotateCcw },
+    ],
+  },
+  {
+    title: "Grow",
+    items: [
+      { label: "Reports", href: "/dashboard/reports", icon: ChartNoAxesCombined },
+      { label: "AI Agent", href: "/dashboard/ai-agent", icon: Bot },
       {
-        label: "Social Channels",
+        label: "Channels",
         href: "/dashboard/channels",
         icon: MessageCircle,
         children: [
@@ -62,16 +72,6 @@ export const NAV_GROUPS: NavGroup[] = [
           { label: "Instagram", href: "/dashboard/channels/instagram" },
         ],
       },
-      { label: "AI Agent", href: "/dashboard/ai-agent", icon: Bot, badge: "New" },
-    ],
-  },
-  {
-    title: "Business",
-    items: [
-      { label: "Shipping", href: "/dashboard/shipping", icon: Truck },
-      { label: "Payments", href: "/dashboard/payments", icon: Wallet },
-      { label: "Returns", href: "/dashboard/returns", icon: RotateCcw },
-      { label: "Reports", href: "/dashboard/reports", icon: ChartNoAxesCombined },
       { label: "Marketing", icon: Megaphone, soon: true },
       { label: "Settings", href: "/dashboard/settings", icon: Settings },
     ],
@@ -88,7 +88,7 @@ const EXTRA_TITLES: NavLeaf[] = [{ label: "Notifications", href: "/dashboard/not
 
 /** Page title for the header, from the most specific matching nav entry. */
 export function titleForPath(pathname: string): string {
-  let best: { label: string; len: number } = { label: "Dashboard", len: 0 };
+  let best: { label: string; len: number } = { label: "Home", len: 0 };
   for (const e of EXTRA_TITLES) if (isActivePath(pathname, e.href)) best = { label: e.label, len: e.href.length };
   for (const group of NAV_GROUPS) {
     for (const item of group.items) {
