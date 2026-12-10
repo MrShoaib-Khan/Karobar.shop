@@ -16,6 +16,8 @@ export interface IPayment extends Timestamps {
   amount: number;
   /** Amount that was due when this payment started. */
   expectedAmount: number;
+  /** What the customer said they sent (proofs). `amount` becomes the approved amount on verification. */
+  claimedAmount?: number | null;
   status: PaymentRecordStatus;
   /** Gateway transaction id (unique per provider). */
   providerRef?: string | null;
@@ -40,6 +42,7 @@ const paymentSchema = new Schema<IPayment>(
     provider: { type: String, default: "manual" },
     amount: { type: Number, required: true, min: 0, validate: integerAmount },
     expectedAmount: { type: Number, required: true, min: 0, validate: integerAmount },
+    claimedAmount: { type: Number, default: null, min: 0 },
     status: { type: String, enum: PAYMENT_RECORD_STATUSES, default: "pending" },
     providerRef: { type: String, default: null },
     proof: {

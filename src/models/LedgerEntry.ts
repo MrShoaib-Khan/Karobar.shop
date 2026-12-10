@@ -29,6 +29,10 @@ export interface ILedgerEntry extends Timestamps {
   /** When expected money is due (COD remittance) — overdue alerts use this. */
   dueAt?: Date | null;
   settledAt?: Date | null;
+  /** cod_expected: how much of `amount` couriers have paid so far (partial remittances). */
+  settledAmount?: number;
+  /** cod_expected / cod_received: the courier remittance that settled it. */
+  remittanceId?: Types.ObjectId | null;
   createdBy: IActor;
   metadata?: Record<string, unknown> | null;
 }
@@ -53,6 +57,8 @@ const ledgerEntrySchema = new Schema<ILedgerEntry>(
     occurredAt: { type: Date, default: Date.now },
     dueAt: { type: Date, default: null },
     settledAt: { type: Date, default: null },
+    settledAmount: { type: Number, default: 0, min: 0 },
+    remittanceId: { type: Schema.Types.ObjectId, ref: "CodRemittance", default: null },
     createdBy: { type: actorSchema, required: true },
     metadata: { type: Schema.Types.Mixed, default: null },
   },
@@ -63,6 +69,7 @@ ledgerEntrySchema.index({ sellerId: 1, occurredAt: -1 });
 ledgerEntrySchema.index({ sellerId: 1, type: 1, occurredAt: -1 });
 ledgerEntrySchema.index({ sellerId: 1, status: 1, dueAt: 1 });
 ledgerEntrySchema.index({ sellerId: 1, orderId: 1 });
+ledgerEntrySchema.index({ sellerId: 1, type: 1, status: 1, courier: 1, dueAt: 1 }); // COD collections
 
 const LedgerEntry = defineModel<ILedgerEntry>("LedgerEntry", ledgerEntrySchema);
 export { LedgerEntry };
