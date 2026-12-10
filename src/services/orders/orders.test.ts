@@ -325,9 +325,12 @@ describe("transitionOrder", () => {
     expect(delivered.confirmedAt && delivered.deliveredAt).toBeTruthy();
     expect(delivered.statusHistory.map((h) => h.status)).toEqual(["pending", "confirmed", "processing", "shipped", "delivered"]);
 
+    // Cash on delivery: delivered = the customer paid (self delivery → the seller has the cash).
+    expect(delivered).toMatchObject({ paymentStatus: "paid", amountPaid: order.total });
     const auditLog = await getOrderAudit(sellerId, order.id);
-    expect(auditLog[0]).toMatchObject({ action: "order.status_changed", changes: { status: { from: "shipped", to: "delivered" } } });
-    expect(auditLog).toHaveLength(5);
+    expect(auditLog[0]).toMatchObject({ action: "payment.received" });
+    expect(auditLog[1]).toMatchObject({ action: "order.status_changed", changes: { status: { from: "shipped", to: "delivered" } } });
+    expect(auditLog).toHaveLength(6);
 
     const customer = await Customer.findById(order.customer.id).lean();
     expect(customer!.stats).toMatchObject({ ordersCount: 1, deliveredCount: 1, totalSpent: order.total });

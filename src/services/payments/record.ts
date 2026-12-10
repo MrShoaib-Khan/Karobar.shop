@@ -43,6 +43,8 @@ export interface RecordPaymentOptions {
   paymentId?: Oid | null;
   /** The caller writes its own ledger entry (COD remittance). */
   skipLedger?: boolean;
+  /** Notify the seller about a customer / system payment (default true). */
+  notify?: boolean;
   /** Extra fields kept on the Payment (`raw`). */
   raw?: Record<string, unknown>;
   now?: Date;
@@ -175,7 +177,7 @@ export async function recordPayment(sellerId: Oid, orderId: Oid, input: RecordPa
       }
     }
 
-    if (actor.type === "customer" || actor.type === "system") {
+    if ((actor.type === "customer" || actor.type === "system") && options.notify !== false) {
       await Notification.updateOne(
         { sellerId: oid(sellerId), dedupeKey: `payment_received:${payment._id.toString()}` },
         {

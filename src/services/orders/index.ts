@@ -45,6 +45,7 @@ import {
 
 import { refreshCustomerStats, resolveCustomerForOrder } from "../customers";
 import { OutOfStockError, isOutOfStockError, releaseStock, reserveStock, runInTransaction, stockShortfallText } from "../inventory";
+import { recordCodOnDelivery } from "../payments/cod";
 import { assertCodAllowedForRisk } from "../risk";
 
 import { addressLine, displayPhone, formatRs, itemLabel } from "./format";
@@ -394,6 +395,9 @@ async function applyTransition(
     { session }
   );
   if (!res.matchedCount) throw new HttpError(409, "This order was just changed. Refresh and try again.", { code: ORDER_ERROR_CODES.ORDER_CHANGED });
+
+  // Cash on delivery: delivered = the customer paid (see services/payments/cod.ts for the rule).
+  if (to === "delivered") await recordCodOnDelivery(sellerId, order, now, actor, session);
 
   await refreshCustomerStats(sellerId, order.customerId, { session });
   return (await Order.findById(order._id, null, { session }).lean<IOrder>())!;

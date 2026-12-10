@@ -45,11 +45,11 @@ export function orderPhone(order: Pick<IOrder, "customerSnapshot">): string | nu
 }
 
 /**
- * What the customer has actually paid on this order: prepaid → `amountPaid`; COD → the order
- * total once the rider collected it (delivered), or whatever 3B recorded as paid.
+ * What the customer has actually paid on this order — `amountPaid` for every payment method.
+ * Cash on delivery is recorded as paid when the parcel is delivered (the rider collected it),
+ * not when the courier pays the seller: see `services/payments/cod.ts` for the shared rule.
  */
-export function paidOnOrder(order: Pick<IOrder, "paymentMethod" | "amountPaid" | "total" | "deliveredAt">): number {
-  if (order.paymentMethod === "cod") return Math.max(order.amountPaid ?? 0, order.deliveredAt ? order.total : 0);
+export function paidOnOrder(order: Pick<IOrder, "amountPaid">): number {
   return order.amountPaid ?? 0;
 }
 

@@ -84,6 +84,7 @@ Contract between 2A and 2B: `processInboundMessage({ sellerId, channelType, conv
 | Stock runs out after order placed | Stock is reserved atomically when the order is placed; it can't oversell |
 | Courier late on COD remittance | Overdue alert after the courier's payout cycle (TCS/Leopards 10 days, M&P 15, PostEx 5) |
 | Wrong bank-transfer amount | Payment status `partially_paid` with the difference shown |
+| When is a COD order "paid"? | **The customer has paid when the parcel is delivered; the seller has the money when the courier pays it out.** On delivery the collected cash is recorded on the order (`amountPaid`, `paid`) — that is also the refund limit (paid − refunded − pending, same as prepaid). A courier parcel adds `cod_expected` (pending, due after the payout cycle); the remittance settles it into `cod_received`, and only then does it count in the ledger's net payable. Self delivery → `cod_received` at once. Refused / returned → nothing paid, nothing to refund; shipping + return charges stay as money out. Refunds are money out when paid, even before remittance (`services/payments/cod.ts`) |
 | Refund to JazzCash/EasyPaisa | Manual in V1 (seller marks it done, with a reference) — automated when the wallet API is configured |
 | Platform fee | Calculated monthly by the billing engine; invoices issued to sellers |
 | AI hallucinating prices | The agent may only quote prices/stock returned by tools; replies with numbers are checked against tool results |
