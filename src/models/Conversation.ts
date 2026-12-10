@@ -25,6 +25,8 @@ export interface IConversation extends Timestamps {
   /** WhatsApp 24-hour window is measured from this. */
   lastInboundAt?: Date | null;
   lastOutboundAt?: Date | null;
+  /** Last time the seller replied by hand; a handed-off chat needs a reply only when the customer wrote after it. */
+  lastSellerReplyAt?: Date | null;
   lastMessageAt?: Date | null;
   lastMessagePreview?: string | null;
   unreadCount: number;
@@ -53,6 +55,7 @@ const conversationSchema = new Schema<IConversation>(
     language: { type: String, enum: CONVERSATION_LANGUAGES, default: null },
     lastInboundAt: { type: Date, default: null },
     lastOutboundAt: { type: Date, default: null },
+    lastSellerReplyAt: { type: Date, default: null },
     lastMessageAt: { type: Date, default: null },
     lastMessagePreview: { type: String, default: null },
     unreadCount: { type: Number, default: 0 },

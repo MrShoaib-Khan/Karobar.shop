@@ -1,9 +1,9 @@
 "use client";
 
-import { Inbox, MessageSquarePlus } from "lucide-react";
+import { Hand, Inbox, MessageSquarePlus } from "lucide-react";
 
 import { Button, ButtonLink, EmptyState, ErrorState, SearchInput, Select, SkeletonList, Tabs } from "@/components/ui";
-import type { ConversationListItemDTO } from "@/lib/channels/dto";
+import { handoffReasonLabel, type ConversationListItemDTO } from "@/lib/channels/dto";
 import { cn } from "@/lib/cn";
 
 import { ChannelIcon } from "../channels/bits";
@@ -15,7 +15,9 @@ export type InboxFilter = "all" | "attention" | "unread";
 
 function ConversationRow({ c, active, onSelect }: { c: ConversationListItemDTO; active: boolean; onSelect: () => void }) {
   const name = contactName(c);
-  const needsReply = c.handoff && c.status === "open";
+  const needsReply = c.needsReply;
+  const paused = c.handoff && c.status === "open" && !needsReply;
+  const reason = handoffReasonLabel(c.handoffReason);
   const unread = c.unreadCount > 0;
   return (
     <li>
@@ -42,7 +44,16 @@ function ConversationRow({ c, active, onSelect }: { c: ConversationListItemDTO; 
             <span className={cn("truncate text-[13px]", unread ? "text-slate-700" : "text-slate-500")}>{c.lastMessagePreview || "No messages yet"}</span>
             {unread && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[11px] font-bold text-white">{c.unreadCount}</span>}
           </span>
-          {needsReply && <span className="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">Needs reply</span>}
+          {needsReply ? (
+            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px]">
+              <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">Needs reply</span>
+              {reason && <span className="truncate text-amber-800/80">{reason}</span>}
+            </span>
+          ) : paused ? (
+            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+              <Hand size={11} aria-hidden /> You&apos;re handling · AI paused
+            </span>
+          ) : null}
         </span>
       </button>
     </li>

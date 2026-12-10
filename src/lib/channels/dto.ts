@@ -2,6 +2,7 @@
  * JSON shapes returned by the channels and conversations APIs. Client-safe (no server imports).
  */
 import type { ChannelStatus, ChannelType, MessageDirection, MessageSender, MessageStatus, MessageType } from "@/constants/channels";
+import { HANDOFF_REASON_LABELS as AGENT_HANDOFF_LABELS } from "@/lib/agent/handoff";
 
 export interface ChannelDTO {
   type: ChannelType;
@@ -65,8 +66,11 @@ export interface ConversationListItemDTO {
   customerName: string | null;
   customerId: string | null;
   status: "open" | "closed";
+  /** The AI is paused: the seller (or the agent) handed this chat to a person. */
   handoff: boolean;
   handoffReason: string | null;
+  /** Handed off and the customer is waiting for the seller (wrote after the seller's last reply). */
+  needsReply: boolean;
   unreadCount: number;
   lastMessageAt: string | null;
   lastMessagePreview: string | null;
@@ -85,6 +89,8 @@ export interface ConversationListDTO {
 export interface ConversationDetailDTO {
   conversation: ConversationListItemDTO & { orderIds: string[]; handoffAt: string | null };
   channel: { status: ChannelStatus | "missing"; displayName: string | null; isDemo: boolean; agentEnabled: boolean };
+  /** The seller's master AI switch (AI Agent page). */
+  aiAgentOn: boolean;
   /** WhatsApp only: free-form replies are allowed until this time (null = window closed / not WhatsApp). */
   windowClosesAt: string | null;
   canReplyFreely: boolean;
@@ -103,22 +109,29 @@ export interface MessagesPageDTO {
 export interface InboxSummaryDTO {
   /** Conversations with unread customer messages. */
   unread: number;
-  /** Open conversations waiting for the seller (handoff). */
+  /** Open handed-off conversations where the customer is waiting for the seller's reply. */
   needsAttention: number;
+  /** Open conversations where the AI is paused (handed to the seller), replied or not. */
+  takenOver: number;
   /** Badge number: conversations that are unread or need attention. */
   badge: number;
 }
 
-/** Plain-language reason for a handoff. */
+/**
+ * Plain-language reason for a handoff: the agent's reasons (`src/lib/agent/handoff.ts`) plus the ones
+ * the channels layer and the inbox set.
+ */
 export const HANDOFF_REASON_LABELS: Record<string, string> = {
-  agent_not_available: "The AI agent isn't set up yet",
-  agent_error: "The AI agent ran into a problem",
+  ...AGENT_HANDOFF_LABELS,
+  agent_handoff: "AI asked for help",
+  agent_not_available: "AI agent isn't set up yet",
+  agent_error: "AI could not reply",
+  conversation_not_found: "AI could not reply",
   seller_took_over: "You took over",
   seller_replied: "You replied",
-  channel_disconnected: "The channel was disconnected",
-  outside_24h_window: "More than 24 hours since the customer's last message",
-  customer_asked: "The customer asked for a person",
-  spam_limit: "Too many messages from this customer",
+  channel_disconnected: "Channel was disconnected",
+  outside_24h_window: "No customer message in 24 hours",
+  customer_asked: "Customer asked for a person",
 };
 
 export function handoffReasonLabel(reason: string | null | undefined): string | null {

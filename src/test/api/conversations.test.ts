@@ -62,7 +62,7 @@ describe("conversations API", () => {
     expect((await call(reply, `/api/conversations/${a.ayesha.id}/messages`, b.cookie, params, { text: "hi" })).status).toBe(404);
     expect((await call(patchConversation, `/api/conversations/${a.ayesha.id}`, b.cookie, params, { handoff: true }, "PATCH")).status).toBe(404);
     expect((await call(markRead, `/api/conversations/${a.ayesha.id}/read`, b.cookie, params, {})).status).toBe(404);
-    expect((await call(summary, "/api/conversations/summary", b.cookie)).body.data).toEqual({ unread: 0, needsAttention: 0, badge: 0 });
+    expect((await call(summary, "/api/conversations/summary", b.cookie)).body.data).toEqual({ unread: 0, needsAttention: 0, badge: 0, takenOver: 0 });
     expect(await Message.countDocuments({ conversationId: a.ayesha._id })).toBe(0);
   });
 
@@ -125,9 +125,29 @@ describe("conversations API", () => {
 
   it("mark read and the sidebar summary", async () => {
     const { cookie, ayesha } = await seededSeller();
-    expect((await call(summary, "/api/conversations/summary", cookie)).body.data).toEqual({ unread: 1, needsAttention: 1, badge: 2 });
+    expect((await call(summary, "/api/conversations/summary", cookie)).body.data).toEqual({ unread: 1, needsAttention: 1, badge: 2, takenOver: 1 });
     await call(markRead, `/api/conversations/${ayesha.id}/read`, cookie, { id: ayesha.id }, {});
-    expect((await call(summary, "/api/conversations/summary", cookie)).body.data).toEqual({ unread: 0, needsAttention: 1, badge: 1 });
+    expect((await call(summary, "/api/conversations/summary", cookie)).body.data).toEqual({ unread: 0, needsAttention: 1, badge: 1, takenOver: 1 });
+  });
+
+  it("a handed-off chat stops needing a reply once the seller answers, until the customer writes again", async () => {
+    const { cookie, bilal } = await seededSeller();
+    const params = { id: bilal.id };
+    const before = await call(getConversation, `/api/conversations/${bilal.id}`, cookie, params);
+    expect(before.body.data.conversation).toMatchObject({ handoff: true, needsReply: true });
+    expect(before.body.data.aiAgentOn).toBe(true);
+
+    expect((await call(reply, `/api/conversations/${bilal.id}/messages`, cookie, params, { text: "Ji, bataiye" })).status).toBe(201);
+    const after = await call(getConversation, `/api/conversations/${bilal.id}`, cookie, params);
+    expect(after.body.data.conversation).toMatchObject({ handoff: true, needsReply: false });
+    expect((await call(summary, "/api/conversations/summary", cookie)).body.data).toMatchObject({ needsAttention: 0, takenOver: 1 });
+    const list = await call(listConversations, "/api/conversations", cookie, {}, undefined, "GET", { filter: "attention" });
+    expect(list.body.data.items).toHaveLength(0);
+
+    // The customer writes again → back under "Needs reply".
+    await Conversation.updateOne({ _id: bilal._id }, { $set: { lastInboundAt: new Date(Date.now() + 1000) } });
+    expect((await call(summary, "/api/conversations/summary", cookie)).body.data).toMatchObject({ needsAttention: 1, badge: 2 }); // + Ayesha (unread)
+    expect((await call(listConversations, "/api/conversations", cookie)).body.data.counts.attention).toBe(1);
   });
 
   it("retry a failed message by hand", async () => {

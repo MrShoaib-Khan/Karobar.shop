@@ -4,6 +4,12 @@ import type { IMessage } from "@/models/Message";
 
 const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : null);
 
+/** Handed to the seller, open, and the customer wrote after the seller's last reply. */
+export function needsSellerReply(c: Pick<IConversation, "handoff" | "status" | "lastInboundAt" | "lastSellerReplyAt">): boolean {
+  if (!c.handoff || c.status !== "open" || !c.lastInboundAt) return false;
+  return !c.lastSellerReplyAt || new Date(c.lastInboundAt) > new Date(c.lastSellerReplyAt);
+}
+
 export function toConversationDTO(c: IConversation): ConversationListItemDTO {
   return {
     id: c._id.toString(),
@@ -14,6 +20,7 @@ export function toConversationDTO(c: IConversation): ConversationListItemDTO {
     status: c.status,
     handoff: c.handoff,
     handoffReason: c.handoffReason ?? null,
+    needsReply: needsSellerReply(c),
     unreadCount: c.unreadCount ?? 0,
     lastMessageAt: iso(c.lastMessageAt),
     lastMessagePreview: c.lastMessagePreview ?? null,

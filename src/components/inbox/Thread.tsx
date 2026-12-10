@@ -1,11 +1,11 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, Bot, Hand, ShoppingBag, User } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bot, BotOff, Hand, ShoppingBag, User } from "lucide-react";
 import Link from "next/link";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button, ErrorState, Spinner, StatusBadge, useToast } from "@/components/ui";
-import { handoffReasonLabel } from "@/lib/channels/dto";
+import { handoffReasonLabel, type ConversationDetailDTO } from "@/lib/channels/dto";
 import { cn } from "@/lib/cn";
 
 import { ChannelIcon } from "../channels/bits";
@@ -64,12 +64,17 @@ export default function Thread({ id, onBack }: { id: string; onBack: () => void 
 
   const c = detail.conversation;
   const name = contactName(c);
-  const needsReply = c.handoff && c.status === "open";
+  const aiOnHere = detail.aiAgentOn && detail.channel.agentEnabled && detail.channel.status !== "disconnected";
+  const showHandoffButton = c.handoff || aiOnHere;
 
   const toggleHandoff = () =>
     update.mutate(
       { handoff: !c.handoff },
-      { onSuccess: () => toast.success(c.handoff ? "The AI agent will reply again" : "You're handling this chat. The AI agent is paused."), onError: (e) => toast.error(e.message) }
+      {
+        onSuccess: () =>
+          toast.success(c.handoff ? (aiOnHere ? "The AI agent will reply again" : "Handed back. Turn the AI agent on to let it reply.") : "You're handling this chat. The AI agent is paused."),
+        onError: (e) => toast.error(e.message),
+      }
     );
 
   return (
@@ -93,36 +98,40 @@ export default function Thread({ id, onBack }: { id: string; onBack: () => void 
             {detail.channel.isDemo && " · Demo"}
           </p>
         </div>
-        <Button
-          size="sm"
-          variant={c.handoff ? "secondary" : "ghost"}
-          icon={c.handoff ? <Bot size={15} aria-hidden /> : <Hand size={15} aria-hidden />}
-          loading={update.isPending}
-          onClick={toggleHandoff}
-          className="h-10 shrink-0"
-        >
-          {c.handoff ? "Hand back to AI" : "Take over"}
-        </Button>
+        {showHandoffButton && (
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={c.handoff ? <Bot size={15} aria-hidden /> : <Hand size={15} aria-hidden />}
+            loading={update.isPending}
+            onClick={toggleHandoff}
+            className="h-10 shrink-0"
+          >
+            {c.handoff ? "Hand back to AI" : "Take over"}
+          </Button>
+        )}
       </div>
 
+      <AiStateBar detail={detail} />
+
       {/* Context strip: customer, orders, state */}
-      {(detail.customer || detail.orders.length > 0 || needsReply || c.status === "closed") && (
-        <div className="flex gap-2 overflow-x-auto border-b border-slate-100 bg-slate-50/70 px-3 py-2 [scrollbar-width:none] sm:px-4">
-          {needsReply && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
-              <AlertTriangle size={12} aria-hidden /> {handoffReasonLabel(c.handoffReason) ?? "Needs your reply"}
-            </span>
-          )}
+      {(detail.customer || detail.orders.length > 0 || c.status === "closed") && (
+        <div className="flex gap-2 overflow-x-auto border-b border-slate-100 bg-white px-3 py-2 [scrollbar-width:none] sm:px-4">
           {c.status === "closed" && <StatusBadge status="closed" />}
           {detail.customer && (
-            <Link href={`/dashboard/customers/${detail.customer.id}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 hover:text-emerald-700">
+            <Link href={`/dashboard/customers/${detail.customer.id}`} className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 hover:text-emerald-700">
               <User size={12} aria-hidden /> {detail.customer.name}
               {detail.customer.isBlocked && <span className="text-red-600"> · Blocked</span>}
             </Link>
           )}
           {detail.orders.map((o) => (
-            <Link key={o.id} href={`/dashboard/orders/${o.id}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 hover:text-emerald-700">
-              <ShoppingBag size={12} aria-hidden /> {o.orderNumber}
+            <Link
+              key={o.id}
+              href={`/dashboard/orders/${o.id}`}
+              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100"
+            >
+              <ShoppingBag size={12} aria-hidden /> Order {o.orderNumber}
+              {c.orderIds.includes(o.id) && <span className="font-medium text-violet-700"> · by AI</span>}
             </Link>
           ))}
         </div>
@@ -182,6 +191,66 @@ export default function Thread({ id, onBack }: { id: string; onBack: () => void 
           }}
         />
       </div>
+    </div>
+  );
+}
+
+/** One line that always says who answers this chat: the AI, or the seller (and why). */
+function AiStateBar({ detail }: { detail: ConversationDetailDTO }) {
+  const c = detail.conversation;
+  const channelName = c.channelType === "whatsapp" ? "WhatsApp" : "Instagram";
+  const reason = handoffReasonLabel(c.handoffReason);
+  let tone: "ai" | "off" | "wait" | "you";
+  let text: ReactNode;
+  if (detail.channel.status === "disconnected" || detail.channel.status === "missing") return null; // the composer explains it
+  if (!detail.aiAgentOn) {
+    tone = "off";
+    text = (
+      <>
+        AI agent is off. You answer every chat.{" "}
+        <Link href="/dashboard/ai-agent" className="font-semibold text-emerald-700 underline-offset-2 hover:underline">
+          Turn on
+        </Link>
+      </>
+    );
+  } else if (!detail.channel.agentEnabled) {
+    tone = "off";
+    text = (
+      <>
+        AI agent is off for {channelName}. You answer every chat.{" "}
+        <Link href={`/dashboard/channels/${c.channelType}`} className="font-semibold text-emerald-700 underline-offset-2 hover:underline">
+          Turn on
+        </Link>
+      </>
+    );
+  } else if (c.handoff && c.needsReply) {
+    tone = "wait";
+    text = (
+      <>
+        <span className="font-semibold">{reason ?? "Needs your reply"}.</span> The AI is paused, the customer is waiting for you.
+      </>
+    );
+  } else if (c.handoff) {
+    tone = "you";
+    text = <>You&apos;re handling this chat{reason ? ` (${reason.toLowerCase()})` : ""}. The AI is paused.</>;
+  } else {
+    tone = "ai";
+    text = <>AI agent is answering this chat. Take over any time.</>;
+  }
+  const Icon = tone === "ai" ? Bot : tone === "off" ? BotOff : tone === "wait" ? AlertTriangle : Hand;
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-2 border-b px-3 py-2 text-xs sm:px-4",
+        tone === "ai" && "border-violet-100 bg-violet-50/70 text-violet-900",
+        tone === "off" && "border-slate-200 bg-slate-50 text-slate-700",
+        tone === "wait" && "border-amber-200 bg-amber-50 text-amber-900",
+        tone === "you" && "border-slate-200 bg-slate-50 text-slate-700"
+      )}
+      role="status"
+    >
+      <Icon size={14} className="mt-px shrink-0" aria-hidden />
+      <p className="min-w-0">{text}</p>
     </div>
   );
 }

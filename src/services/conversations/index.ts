@@ -5,6 +5,7 @@ import { HttpError, escapeRegex, paginated, toObjectId } from "@/lib/api";
 import type { ConversationDetailDTO, ConversationListDTO, InboxSummaryDTO, MessageDTO, MessagesPageDTO } from "@/lib/channels/dto";
 import { decryptMaybe } from "@/lib/crypto";
 import { connectDB } from "@/lib/db";
+import { AgentSettings } from "@/models/AgentSettings";
 import Channel, { type IChannel } from "@/models/Channel";
 import Conversation, { type IConversation } from "@/models/Conversation";
 import Customer, { type ICustomer } from "@/models/Customer";
@@ -21,8 +22,14 @@ export { toConversationDTO, toMessageDTO } from "./serialize";
 type Oid = Types.ObjectId | string;
 const oid = (id: Oid) => (typeof id === "string" ? new Types.ObjectId(id) : id);
 
-/** "Needs attention" = open and handed to the seller. */
-const ATTENTION = { handoff: true, status: "open" } as const;
+/** The AI is paused for these: open and handed to the seller. */
+const TAKEN_OVER = { handoff: true, status: "open" } as const;
+/** "Needs reply" = taken over and the customer wrote after the seller's last reply (see `needsSellerReply`). */
+const ATTENTION = {
+  ...TAKEN_OVER,
+  lastInboundAt: { $ne: null },
+  $expr: { $gt: ["$lastInboundAt", { $ifNull: ["$lastSellerReplyAt", new Date(0)] }] },
+} as const;
 
 export async function listConversations(sellerId: Oid, query: Partial<ConversationListQuery> = {}): Promise<ConversationListDTO> {
   await connectDB();
@@ -66,7 +73,7 @@ export async function requireConversation(sellerId: Oid, id: string): Promise<IC
 export async function getConversationDetail(sellerId: Oid, id: string, now = new Date()): Promise<ConversationDetailDTO> {
   const conv = await requireConversation(sellerId, id);
   const seller = oid(sellerId);
-  const [channel, customer, orders] = await Promise.all([
+  const [channel, customer, orders, settings] = await Promise.all([
     Channel.findOne({ sellerId: seller, type: conv.channelType }).lean<IChannel>(),
     conv.customerId ? Customer.findOne({ _id: conv.customerId, sellerId: seller }).select("name phone isBlocked").lean<ICustomer>() : null,
     Order.find({ sellerId: seller, $or: [{ _id: { $in: conv.orderIds ?? [] } }, { conversationId: conv._id }] })
@@ -74,6 +81,7 @@ export async function getConversationDetail(sellerId: Oid, id: string, now = new
       .limit(10)
       .select("orderNumber status total createdAt")
       .lean<{ _id: Types.ObjectId; orderNumber: string; status: string; total: number; createdAt: Date }[]>(),
+    AgentSettings.findOne({ sellerId: seller }).select("enabled").lean<{ enabled?: boolean }>(),
   ]);
   const closes = windowClosesAt(conv);
   const open = canSendFreeForm(conv, now);
@@ -82,6 +90,7 @@ export async function getConversationDetail(sellerId: Oid, id: string, now = new
     channel: channel
       ? { status: channel.status, displayName: channel.displayName ?? null, isDemo: channel.provider !== "meta", agentEnabled: channel.agentEnabled }
       : { status: "missing", displayName: null, isDemo: false, agentEnabled: false },
+    aiAgentOn: settings?.enabled ?? true,
     windowClosesAt: closes && open ? closes.toISOString() : null,
     canReplyFreely: open,
     sendBlockedReason: sendBlockedReason(channel, conv.channelType),
@@ -118,7 +127,7 @@ export async function sendSellerReply(sellerId: Oid, userId: Oid, conversationId
   await Conversation.updateOne(
     { _id: conv._id },
     {
-      $set: { unreadCount: 0, status: "open", ...(conv.handoff ? {} : { handoff: true, handoffReason: "seller_replied", handoffAt: now }) },
+      $set: { unreadCount: 0, status: "open", lastSellerReplyAt: now, ...(conv.handoff ? {} : { handoff: true, handoffReason: "seller_replied", handoffAt: now }) },
     }
   );
   return toMessageDTO(message);
@@ -150,10 +159,11 @@ export async function markConversationRead(sellerId: Oid, conversationId: string
 export async function getInboxSummary(sellerId: Oid): Promise<InboxSummaryDTO> {
   await connectDB();
   const seller = oid(sellerId);
-  const [unread, needsAttention, badge] = await Promise.all([
+  const [unread, needsAttention, badge, takenOver] = await Promise.all([
     Conversation.countDocuments({ sellerId: seller, unreadCount: { $gt: 0 } }),
     Conversation.countDocuments({ sellerId: seller, ...ATTENTION }),
     Conversation.countDocuments({ sellerId: seller, $or: [{ unreadCount: { $gt: 0 } }, ATTENTION] }),
+    Conversation.countDocuments({ sellerId: seller, ...TAKEN_OVER }),
   ]);
-  return { unread, needsAttention, badge };
+  return { unread, needsAttention, badge, takenOver };
 }
