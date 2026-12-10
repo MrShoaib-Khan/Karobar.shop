@@ -75,7 +75,7 @@ export default function ChannelsOverview() {
   return (
     <>
       <PageHeader
-        title="Social channels"
+        title="Channels"
         description="Connect WhatsApp and Instagram so customers can order by message."
         actions={
           <ButtonLink href="/dashboard/inbox" variant="secondary" icon={<Inbox size={16} aria-hidden />}>

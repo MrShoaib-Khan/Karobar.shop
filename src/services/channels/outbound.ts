@@ -66,8 +66,8 @@ export function credentialsOf(channel: IChannel): ChannelCredentials {
 /** Plain-language reason why nothing can be sent on this channel, or null. */
 export function sendBlockedReason(channel: Pick<IChannel, "status"> | null, type: ChannelType): string | null {
   const label = CHANNEL_LABELS[type];
-  if (!channel) return `${label} isn't connected. Connect it in Social channels to send messages.`;
-  if (channel.status === "disconnected") return `${label} is disconnected. Reconnect it in Social channels to send messages.`;
+  if (!channel) return `${label} isn't connected. Connect it in Channels to send messages.`;
+  if (channel.status === "disconnected") return `${label} is disconnected. Reconnect it in Channels to send messages.`;
   return null;
 }
 

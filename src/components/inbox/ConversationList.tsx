@@ -88,7 +88,7 @@ export default function ConversationList({
           <h1 className="text-lg font-extrabold tracking-tight text-slate-900">Inbox</h1>
           {onSimulate && (
             <Button size="sm" variant="secondary" icon={<MessageSquarePlus size={15} aria-hidden />} onClick={onSimulate}>
-              Play the customer
+              Try as a customer
             </Button>
           )}
         </div>
@@ -132,7 +132,7 @@ export default function ConversationList({
               icon={Inbox}
               title="No chats yet"
               description="Messages from WhatsApp and Instagram customers appear here."
-              action={onSimulate ? <Button onClick={onSimulate}>Play the customer</Button> : <ButtonLink href="/dashboard/channels">Connect a channel</ButtonLink>}
+              action={onSimulate ? <Button onClick={onSimulate}>Try as a customer</Button> : <ButtonLink href="/dashboard/channels">Connect a channel</ButtonLink>}
             />
           )
         ) : (

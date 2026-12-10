@@ -147,7 +147,7 @@ export default function PaymentPanel({ order }: { order: OrderDTO }) {
                     {p.rejectionReason ? ` · ${p.rejectionReason}` : ""}
                   </p>
                 </div>
-                <StatusBadge status={p.status} label={RECORD_STATUS_LABEL[p.status]} />
+                <StatusBadge status={p.status} label={p.status === "verified" && p.method === "cod" && p.provider !== "cash" ? "Rider collected" : RECORD_STATUS_LABEL[p.status]} />
               </li>
             ))}
           </ul>

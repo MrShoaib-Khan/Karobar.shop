@@ -161,7 +161,7 @@ export default function ChannelDetail({ type }: { type: ChannelType }) {
       <PageHeader
         backLink={
           <Link href="/dashboard/channels" className="inline-flex min-h-11 items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800">
-            <ArrowLeft size={16} aria-hidden /> Social channels
+            <ArrowLeft size={16} aria-hidden /> Channels
           </Link>
         }
         title={
@@ -175,7 +175,7 @@ export default function ChannelDetail({ type }: { type: ChannelType }) {
             <>
               {channel.isDemo && setup?.simulatorEnabled && (
                 <Button variant="secondary" icon={<MessageSquarePlus size={16} aria-hidden />} onClick={() => setSimulating(true)}>
-                  Play the customer
+                  Try as a customer
                 </Button>
               )}
               <ButtonLink href={`/dashboard/inbox?channel=${type}`} icon={<Inbox size={16} aria-hidden />}>

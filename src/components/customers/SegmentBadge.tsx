@@ -6,7 +6,7 @@ const TONES: Record<CustomerSegment, BadgeTone> = { vip: "violet", regular: "blu
 export const SEGMENT_HINTS: Record<CustomerSegment, string> = {
   vip: "5+ orders or Rs 50,000+ spent",
   regular: "Ordered more than once",
-  new: "First order (or none yet)",
+  new: "New customer",
   at_risk: "No order in 60 days",
 };
 

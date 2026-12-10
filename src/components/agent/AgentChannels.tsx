@@ -43,7 +43,7 @@ function ChannelRow({ channel, masterOn }: { channel: ChannelDTO; masterOn: bool
           label={`Replies on ${name}`}
           description={
             channel.status === "error"
-              ? "Connection problem: messages can't get through. Fix it in Social channels."
+              ? "Connection problem: messages can't get through. Fix it in Channels."
               : on
                 ? "Answers customers and takes orders"
                 : !channel.agentEnabled

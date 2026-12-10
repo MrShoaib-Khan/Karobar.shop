@@ -210,7 +210,17 @@ export default function SignupPanel() {
             <Button type="submit" size="lg" fullWidth loading={sending}>
               Continue
             </Button>
-            <p className="text-center text-xs text-slate-500">By continuing you agree to our terms and privacy policy.</p>
+            <p className="text-center text-xs text-slate-500">
+              By continuing you agree to our{" "}
+              <Link href="/terms" target="_blank" className="font-semibold text-slate-700 underline underline-offset-2">
+                terms
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" target="_blank" className="font-semibold text-slate-700 underline underline-offset-2">
+                privacy policy
+              </Link>
+              .
+            </p>
           </form>
         )}
       </AuthCard>

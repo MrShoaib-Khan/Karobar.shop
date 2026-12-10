@@ -494,7 +494,7 @@ export default function PayPage() {
             <MessageCircle size={16} className="text-[#25D366]" aria-hidden /> Questions? WhatsApp {d.shop.name}
           </a>
         )}
-        <p className="text-xs text-slate-400">Payments are checked by {d.shop.name} · Powered by Karobar</p>
+        <p className="text-xs text-slate-400">Payments are checked by {d.shop.name} · Powered by Karobar.shop</p>
       </footer>
     </main>
   );

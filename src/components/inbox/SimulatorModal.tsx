@@ -50,7 +50,7 @@ export default function SimulatorModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Play the customer"
+      title="Try as a customer"
       description="Demo mode only: send a message as if a customer wrote to your shop."
       footer={
         <>
@@ -64,7 +64,7 @@ export default function SimulatorModal({
       }
     >
       {!demo.length ? (
-        <p className="text-sm text-slate-600">Turn on demo mode for WhatsApp or Instagram in Social channels first.</p>
+        <p className="text-sm text-slate-600">Turn on demo mode for WhatsApp or Instagram in Channels first.</p>
       ) : (
         <form id="simulate-form" onSubmit={submit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
