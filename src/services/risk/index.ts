@@ -61,7 +61,10 @@ type OrderLite = Pick<IOrder, "_id" | "status" | "deliveredAt" | "paymentMethod"
 
 /** Pure scoring from the gathered facts (exported for tests and explanations). */
 export function scoreRisk(facts: {
+  /** Delivered and kept (not returned / disputed). */
   delivered: number;
+  /** Delivered at all (incl. returned later); defaults to `delivered`. */
+  everDelivered?: number;
   refused: number;
   cancelled: number;
   returns: number;
@@ -78,12 +81,12 @@ export function scoreRisk(facts: {
   if (facts.fake > 0) add("fake_order", `Marked as fake / no-show ${plural(facts.fake, "time")}`, Math.min(RISK_POINTS.fakeMax, facts.fake * RISK_POINTS.fakeEach));
   if (facts.refused > 0) add("refused", `Refused ${plural(facts.refused, "parcel")} at the door`, Math.min(RISK_POINTS.refusedMax, facts.refused * RISK_POINTS.refusedEach));
   if (facts.disputes > 0) add("disputes", `${plural(facts.disputes, "complaint")} that the parcel never arrived`, Math.min(RISK_POINTS.disputeMax, facts.disputes * RISK_POINTS.disputeEach));
-  if (facts.returns > 0) add("returns", `Returned ${plural(facts.returns, "order")}`, Math.min(RISK_POINTS.returnMax, facts.returns * RISK_POINTS.returnEach));
+  if (facts.returns > 0) add("returns", `Asked to return ${plural(facts.returns, "order")}`, Math.min(RISK_POINTS.returnMax, facts.returns * RISK_POINTS.returnEach));
   if (facts.returns >= 3 && facts.returns / Math.max(1, facts.delivered + facts.returns) >= 0.5) {
     add("serial_returner", "Returns most of what they buy", RISK_POINTS.serialReturner);
   }
   if (facts.cancelled > 0) add("cancelled", `Cancelled ${plural(facts.cancelled, "order")}`, Math.min(RISK_POINTS.cancelledMax, facts.cancelled * RISK_POINTS.cancelledEach));
-  if (facts.delivered === 0) {
+  if ((facts.everDelivered ?? facts.delivered) === 0) {
     add("new_customer", "New customer — no delivered orders yet", RISK_POINTS.newCustomer);
     if (facts.now.getTime() - facts.customerCreatedAt.getTime() < 24 * 60 * 60 * 1000) add("new_account", "First seen today", RISK_POINTS.firstSeenToday);
   }
@@ -147,11 +150,13 @@ export async function computeRisk(sellerId: Oid, customerId: Oid, options: { ses
   }
   for (const c of notReceivedClaims) disputeOrders.add(c.orderId.toString());
 
-  // An order that was returned isn't also "delivered and kept".
-  for (const o of orders) if (o.status === "delivered" && returnedOrders.has(o._id.toString())) delivered -= 1;
+  // An order that was returned (or disputed) isn't also "delivered and kept".
+  const everDelivered = orders.filter((o) => o.deliveredAt && !fake.has(o._id.toString())).length;
+  for (const o of orders) if (o.status === "delivered" && (returnedOrders.has(o._id.toString()) || disputeOrders.has(o._id.toString()))) delivered -= 1;
 
   const result = scoreRisk({
     delivered: Math.max(0, delivered),
+    everDelivered,
     refused,
     cancelled,
     returns: returnedOrders.size,
