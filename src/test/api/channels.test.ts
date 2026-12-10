@@ -15,6 +15,7 @@ import { RateLimitBucket } from "@/lib/rate-limit";
 import Channel from "@/models/Channel";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
+import { Notification } from "@/models/Notification";
 import { MAX_SEND_ATTEMPTS, retryDelayMs, retryDueMessages, sendOutbound } from "@/services/channels/outbound";
 import { createChannel, createConversation, sendCalls, stubGraphFetch, stubMetaEnv } from "@/test/channels-fixtures";
 import { callRoute, createTestSeller, makeRequest } from "@/test/helpers";
@@ -240,6 +241,13 @@ describe("outbound reliability", () => {
     const msg = await sendOutbound({ sellerId: user._id, conversation: conv, content: { type: "text", text: "Hi" }, sender: "agent" });
     expect(msg).toMatchObject({ status: "failed", nextRetryAt: null });
     expect(await Channel.findById(ch._id).lean()).toMatchObject({ status: "error", lastError: { message: expect.stringMatching(/expired/) } });
+
+    // The seller gets one "reconnect" alert, not one per failed message.
+    await sendOutbound({ sellerId: user._id, conversation: conv, content: { type: "text", text: "Hi again" }, sender: "agent" });
+    const alerts = await Notification.find({ sellerId: user._id, type: "channel_error" }).lean();
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({ link: "/dashboard/channels", priority: "high", title: "WhatsApp needs reconnecting" });
+    expect(alerts[0].body).toMatch(/expired/);
   });
 
   it("cron route needs the CRON_SECRET bearer token", async () => {

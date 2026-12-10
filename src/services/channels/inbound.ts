@@ -20,6 +20,7 @@ import Customer, { type ICustomer } from "@/models/Customer";
 import Message, { type IMessage } from "@/models/Message";
 import { findCustomerByPhone } from "@/services/customers";
 
+import { handOff } from "./alerts";
 import { previewOf, sendOutbound } from "./outbound";
 import { canSendFreeForm } from "./window";
 
@@ -48,8 +49,15 @@ export async function routeChannel(type: IChannel["type"], accountId: string): P
   return found.find((c) => c.status !== "disconnected") ?? found[0] ?? null;
 }
 
-async function setHandoff(conversationId: Types.ObjectId, reason: string, now: Date) {
-  await Conversation.updateOne({ _id: conversationId, handoff: false }, { $set: { handoff: true, handoffReason: reason, handoffAt: now } });
+/** Hands the chat to the seller and tells them once (services/channels/alerts). */
+async function setHandoff(conversationId: Types.ObjectId, reason: string, now: Date, ev?: InboundMessageEvent) {
+  await handOff(conversationId, reason, now, ev ? customerTextOf(ev) : null);
+}
+
+function customerTextOf(ev: InboundMessageEvent): string | null {
+  const m = ev.message;
+  if (m.type === "text") return m.text;
+  return "caption" in m && m.caption ? m.caption : previewOf(ev.stored);
 }
 
 async function findOrCreateConversation(channel: IChannel, ev: InboundMessageEvent): Promise<IConversation> {
@@ -86,7 +94,7 @@ async function runAgent(channel: IChannel, conversation: IConversation, ev: Inbo
     });
   } catch (error) {
     console.error("[channels] agent failed:", error);
-    await setHandoff(conversation._id, "agent_error", now);
+    await setHandoff(conversation._id, "agent_error", now, ev);
     return 0;
   }
 
@@ -94,7 +102,7 @@ async function runAgent(channel: IChannel, conversation: IConversation, ev: Inbo
   for (const reply of result.replies ?? []) {
     // WhatsApp 24-hour rule: never send free-form text outside the window; leave it to the seller.
     if (reply.type === "text" && !canSendFreeForm(conversation, now)) {
-      await setHandoff(conversation._id, "outside_24h_window", now);
+      await setHandoff(conversation._id, "outside_24h_window", now, ev);
       continue;
     }
     try {
@@ -102,10 +110,10 @@ async function runAgent(channel: IChannel, conversation: IConversation, ev: Inbo
       sent += 1;
     } catch (error) {
       if (!isHttpError(error)) throw error;
-      await setHandoff(conversation._id, error.code === "WINDOW_CLOSED" ? "outside_24h_window" : error.code === "CHANNEL_DISCONNECTED" ? "channel_disconnected" : "agent_error", now);
+      await setHandoff(conversation._id, error.code === "WINDOW_CLOSED" ? "outside_24h_window" : error.code === "CHANNEL_DISCONNECTED" ? "channel_disconnected" : "agent_error", now, ev);
     }
   }
-  if (result.handoff) await setHandoff(conversation._id, result.handoffReason || "agent_handoff", now);
+  if (result.handoff) await setHandoff(conversation._id, result.handoffReason || "agent_handoff", now, ev);
   return sent;
 }
 

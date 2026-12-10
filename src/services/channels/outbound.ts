@@ -16,6 +16,7 @@ import Channel, { type IChannel } from "@/models/Channel";
 import Conversation, { type IConversation } from "@/models/Conversation";
 import Message, { type IMessage } from "@/models/Message";
 
+import { handOff, markChannelError } from "./alerts";
 import { canSendFreeForm } from "./window";
 
 export const MAX_SEND_ATTEMPTS = 5;
@@ -136,9 +137,7 @@ export async function attemptSend(message: IMessage, channel: IChannel, conversa
       },
       { returnDocument: "after" }
     ).lean<IMessage>();
-    if (err.authError) {
-      await Channel.updateOne({ _id: channel._id, status: { $ne: "disconnected" } }, { $set: { status: "error", lastError: { message: err.message.slice(0, 500), at: now, code: err.code } } });
-    }
+    if (err.authError) await markChannelError(channel, { message: err.message, code: err.code }, now);
     return updated ?? message;
   }
 }
@@ -207,10 +206,7 @@ async function resend(message: IMessage, now: Date, options: { throwOnBlocked: b
   }
   if (message.type !== "template" && !canSendFreeForm(conversation, now)) {
     if (options.throwOnBlocked) throw windowClosedError();
-    await Conversation.updateOne(
-      { _id: conversation._id, handoff: false },
-      { $set: { handoff: true, handoffReason: "outside_24h_window", handoffAt: now } }
-    );
+    await handOff(conversation._id, "outside_24h_window", now);
     return finalFailure(message._id, windowClosedError().message, "WINDOW_CLOSED");
   }
   return attemptSend(message, channel, conversation, now);

@@ -16,6 +16,7 @@ import { AgentSettings } from "@/models/AgentSettings";
 import { Category } from "@/models/Category";
 import Conversation from "@/models/Conversation";
 import Message from "@/models/Message";
+import { Notification } from "@/models/Notification";
 import { Order } from "@/models/Order";
 import { Product } from "@/models/Product";
 import * as engine from "@/lib/agent/engine";
@@ -129,9 +130,16 @@ describe("Phase 2 flow: demo channel + real agent", () => {
     expect(human.messages).toHaveLength(1);
     let d = await detail(cookie, c.id);
     expect(d.conversation).toMatchObject({ handoff: true, handoffReason: "human_request", needsReply: true });
+    // The seller is told once, with a link to the chats that need a reply.
+    const notes = await Notification.find({ sellerId: user._id, type: "handoff" }).lean();
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ link: "/dashboard/inbox?filter=attention", data: { conversationId: c.id, reason: "human_request" } });
+    expect(notes[0].title).toMatch(/needs a reply on WhatsApp/);
+    expect(notes[0].body).toContain("insaan se baat");
     expect((await callRoute(summary, makeRequest("/api/conversations/summary", { cookie }))).body.data).toMatchObject({ needsAttention: 1, takenOver: 1 });
 
     expect((await c.say("hello?")).agentCalled).toBe(false);
+    expect(await Notification.countDocuments({ sellerId: user._id, type: "handoff" })).toBe(1);
     const sent = await callRoute(reply, makeRequest(`/api/conversations/${c.id}/messages`, { method: "POST", cookie, body: { text: "Ji, main Hina. Bataiye?" } }), { id: c.id });
     expect(sent.body.data).toMatchObject({ status: "sent", sender: "seller" });
     d = await detail(cookie, c.id);
