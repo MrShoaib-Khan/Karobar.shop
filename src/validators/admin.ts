@@ -4,6 +4,7 @@ import { z } from "zod";
 import { LEAD_STATUSES } from "@/constants/leads";
 import { PLAN_TYPES } from "@/constants/ledger";
 import { normalizePhone } from "@/lib/phone";
+import { isMethodOffered, METHOD_HIDDEN_MESSAGE } from "@/constants/payments";
 import { BILLING_PAYMENT_METHODS } from "@/services/billing/labels";
 import { PERIOD_KEY_RE } from "@/services/billing/period";
 
@@ -107,7 +108,7 @@ export const chargeCreateSchema = z.object({
   notes: optionalText(1000, "Notes"),
 });
 
-export const paymentMethodSchema = z.enum(BILLING_PAYMENT_METHODS, { message: "Choose how they paid" });
+export const paymentMethodSchema = z.enum(BILLING_PAYMENT_METHODS, { message: "Choose how they paid" }).refine(isMethodOffered, METHOD_HIDDEN_MESSAGE);
 
 export const chargePaySchema = z.object({
   method: paymentMethodSchema,

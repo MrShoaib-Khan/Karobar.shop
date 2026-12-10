@@ -139,8 +139,8 @@ function orderProblem(v: Record<string, unknown>, lang: Lang): string {
     case "COD_LIMIT":
       return L(
         lang,
-        `Cash on delivery is only for orders up to ${formatRs(Number(v.codLimit))}. You can pay in advance by bank transfer, JazzCash or EasyPaisa, or order less.`,
-        `Cash on delivery sirf ${formatRs(Number(v.codLimit))} tak ke orders par hai. Advance payment (bank transfer, JazzCash ya EasyPaisa) kar dein ya order kam kar dein.`,
+        `Cash on delivery is only for orders up to ${formatRs(Number(v.codLimit))}. You can pay in advance by bank transfer or JazzCash, or order less.`,
+        `Cash on delivery sirf ${formatRs(Number(v.codLimit))} tak ke orders par hai. Advance payment (bank transfer ya JazzCash) kar dein ya order kam kar dein.`,
         `کیش آن ڈیلیوری صرف ${formatRs(Number(v.codLimit))} تک کے آرڈرز پر ہے۔ ایڈوانس ادائیگی (بینک ٹرانسفر، جیز کیش یا ایزی پیسہ) کر دیں یا آرڈر کم کر دیں۔`
       );
     case "INVALID_PHONE":

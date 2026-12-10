@@ -3,6 +3,7 @@
 import { ImagePlus, X } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { isMethodOffered } from "@/constants/payments";
 import { Button, Field, Modal, Select, TextInput, Textarea, useToast } from "@/components/ui";
 import { CLAIM_TYPES, CLAIM_TYPE_LABELS, type ClaimType } from "@/constants/claims";
 import { isApiError } from "@/lib/fetcher";
@@ -69,7 +70,7 @@ export function RefundModal({ order, refundable, onClose }: { order: OrderDTO; r
     { value: "bank_transfer", label: "Bank transfer" },
     { value: "cash", label: "Cash" },
     { value: "store_credit", label: "Store credit" },
-  ];
+  ].filter((m) => isMethodOffered(m.value));
 
   return (
     <Modal

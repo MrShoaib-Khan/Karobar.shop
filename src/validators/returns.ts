@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import { CLAIM_TYPES } from "@/constants/claims";
+import { isMethodOffered, METHOD_HIDDEN_MESSAGE } from "@/constants/payments";
 import { RETURN_REASONS, RETURN_SHIPPING_PAYERS } from "@/constants/returns";
 import { PREPAID_RULE_LEVELS } from "@/constants/risk";
 
@@ -48,7 +49,7 @@ export type ReturnPolicyInput = z.input<typeof returnPolicySchema>;
 
 export const refundAccountSchema = z
   .object({
-    method: z.enum(["jazzcash", "easypaisa", "bank_transfer"], { error: "Choose how you want the money" }),
+    method: z.enum(["jazzcash", "easypaisa", "bank_transfer"], { error: "Choose how you want the money" }).refine(isMethodOffered, METHOD_HIDDEN_MESSAGE),
     accountTitle: z.string({ error: "Enter the account name" }).trim().min(2, "Enter the account name").max(80, "Name is too long"),
     accountNumber: z
       .string({ error: "Enter the account / IBAN number" })
@@ -155,7 +156,7 @@ export const createRefundSchema = z.object({
   orderId: objectIdSchema,
   amount: positiveMoney("Refund amount"),
   items: z.array(returnRequestItemSchema).max(50).optional(),
-  method: z.enum(SELLER_REFUND_METHODS, { error: "Choose how you'll pay the refund" }),
+  method: z.enum(SELLER_REFUND_METHODS, { error: "Choose how you'll pay the refund" }).refine(isMethodOffered, METHOD_HIDDEN_MESSAGE),
   reason: z.string({ error: "Add a reason" }).trim().min(2, "Add a reason").max(500),
   destination: z
     .object({ accountTitle: optionalText(80, "Account name"), accountNumber: optionalText(40, "Account number"), bankName: optionalText(80, "Bank name") })

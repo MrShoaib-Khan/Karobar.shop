@@ -3,6 +3,7 @@
 import { Banknote, CreditCard, Landmark, Smartphone, type LucideIcon } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 
+import { isMethodOffered } from "@/constants/payments";
 import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Checkbox, ErrorState, Field, SkeletonText, Switch, TextInput, Textarea, useToast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { displayPhone } from "@/services/orders/format";
@@ -109,7 +110,7 @@ function SettingsForm({ initial }: { initial: PaymentSettingsDTO }) {
           <Method icon={Banknote} title="Cash on delivery" description="The rider collects cash; the courier sends it to you later." enabled={form.cod.enabled} onToggle={(enabled) => setForm((f) => ({ ...f, cod: { enabled } }))} />
           {err("cod.enabled") && <p className="text-sm font-medium text-red-600">{err("cod.enabled")}</p>}
           {wallet("jazzcash", "JazzCash")}
-          {wallet("easypaisa", "EasyPaisa")}
+          {isMethodOffered("easypaisa") && wallet("easypaisa", "EasyPaisa")}
           <Method icon={Landmark} title="Bank transfer" description="Customers transfer to your bank account (IBFT / Raast) and upload the receipt." enabled={form.bankTransfer.enabled} onToggle={(enabled) => setBank({ enabled })}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Bank name" required error={err("bankTransfer.bankName")}>

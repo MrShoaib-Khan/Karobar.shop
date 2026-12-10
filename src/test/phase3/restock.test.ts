@@ -70,7 +70,7 @@ describe("restock exactly once", () => {
       items: t.order.items.map((i) => ({ orderItemId: i.id, quantity: i.quantity })),
       reason: "not_as_described",
       resolution: "refund",
-      refundAccount: { method: "easypaisa", accountTitle: "Sana Malik", accountNumber: "03001234567" },
+      refundAccount: { method: "jazzcash", accountTitle: "Sana Malik", accountNumber: "03001234567" },
     });
     await approveReturn(t.sellerId, req.id, { resolution: "refund", requiresReturn: true }, t.actor);
     expect((await getOrder(t.sellerId, t.order.id)).status).toBe("return_initiated");

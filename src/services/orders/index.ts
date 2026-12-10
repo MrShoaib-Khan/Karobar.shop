@@ -233,7 +233,7 @@ function computeTotals(lines: { lineTotal: number }[], shippingFee: number, disc
 
 function assertCodLimit(paymentMethod: PaymentMethod, total: number, codLimit: number) {
   if (paymentMethod === "cod" && total > codLimit) {
-    const message = `Cash on delivery is limited to ${formatRs(codLimit)} per order. Ask for advance payment (bank transfer, JazzCash or EasyPaisa) or split the order.`;
+    const message = `Cash on delivery is limited to ${formatRs(codLimit)} per order. Ask for advance payment (bank transfer or JazzCash) or split the order.`;
     throw new HttpError(422, message, { code: ORDER_ERROR_CODES.COD_LIMIT, errors: { paymentMethod: [message] } });
   }
 }

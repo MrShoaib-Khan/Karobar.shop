@@ -84,7 +84,7 @@ const SECTIONS: LegalSection[] = [
             <b>Couriers</b> (TCS, Leopards, M&amp;P, PostEx) — name, phone, address, parcel details and COD amount, to deliver the parcel.
           </li>
           <li>
-            <b>Payment providers</b> (JazzCash, EasyPaisa, banks, Stripe) — what&apos;s needed to take a payment or refund.
+            <b>Payment providers</b> (JazzCash, banks, Stripe) — what&apos;s needed to take a payment or refund.
           </li>
           <li>
             <b>SMS and email providers</b> — to send login codes, tracking links and notifications.

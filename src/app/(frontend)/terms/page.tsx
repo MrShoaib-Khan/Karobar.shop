@@ -72,7 +72,7 @@ const SECTIONS: LegalSection[] = [
       <ul>
         <li>We compare courier rates and can book parcels for you. The delivery contract is between you and the courier, and couriers pay COD money according to their own payout cycles. Karobar.shop tracks those payments for you but does not hold your money.</li>
         <li>The shipping price you see before booking is the price you pay; it may include a small Karobar.shop fee agreed in your plan.</li>
-        <li>Payments through JazzCash, EasyPaisa, banks or cards are handled by those providers under their own terms. Refunds are your decision and your responsibility.</li>
+        <li>Payments through JazzCash, banks or cards are handled by those providers under their own terms. Refunds are your decision and your responsibility.</li>
       </ul>
     ),
   },

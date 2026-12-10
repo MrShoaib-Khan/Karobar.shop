@@ -202,7 +202,7 @@ must(await charge(ayesha, "Dedicated WhatsApp support", 1000, -15, "monthly"), "
 must(await charge("Rang Textiles", "Store setup & catalog upload", 5000, -45), "charge 3");
 const later = must(await charge("Sweet Tooth Bakery", "Festive banner design", 1200, 12), "charge 4");
 const paidDirect = must(await charge("Zara Crafts", "Instagram shop setup", 2000, -5), "charge 5");
-must(await admin.post(`/api/admin/charges/${paidDirect.id}/pay`, { method: "easypaisa", reference: "EP-55102", paidAt: new Date(now.getTime() - 3 * DAY + PK).toISOString().slice(0, 10) }), "pay charge");
+must(await admin.post(`/api/admin/charges/${paidDirect.id}/pay`, { method: "jazzcash", reference: "JC-55102", paidAt: new Date(now.getTime() - 3 * DAY + PK).toISOString().slice(0, 10) }), "pay charge");
 void later;
 
 // Invoices for the two finished months
@@ -227,7 +227,7 @@ const pay = async (name, offset, amount, method, reference, daysAfterIssue) => {
 };
 await pay(ayesha, -2, null, "jazzcash", "JC-883012", 3);
 await pay("Noor Jewellers", -2, null, "bank_transfer", "MBL-77120", 5);
-await pay("Sweet Tooth Bakery", -2, null, "easypaisa", "EP-44120", 2);
+await pay("Sweet Tooth Bakery", -2, null, "jazzcash", "JC-44120", 2);
 await pay(ayesha, -1, 3000, "jazzcash", "JC-901554", 4);
 await pay("Noor Jewellers", -1, null, "payout_deduction", null, 6);
 await conn2.close();

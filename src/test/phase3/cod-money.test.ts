@@ -70,13 +70,13 @@ describe("cash on delivery money", () => {
   it("a refund before the courier pays out: the customer is refunded, the ledger shows the seller out of pocket until remittance", async () => {
     const t = await shippedOrder({ courier: "leopards" });
     await walk(t.sellerId, t.shipment.id, "delivered");
-    const refund = await createRefund(t.sellerId, t.order.id, { amount: 1500, method: "easypaisa", reason: "Late delivery goodwill" }, t.actor);
+    const refund = await createRefund(t.sellerId, t.order.id, { amount: 1500, method: "jazzcash", reason: "Late delivery goodwill" }, t.actor);
     await completeRefund(t.sellerId, refund.id, { reference: "EP-1" }, t.actor);
     const shippingCharge = (await Shipment.findById(t.shipment.id).lean())!.shippingCharge;
     expect(await getOrder(t.sellerId, t.order.id)).toMatchObject({ paymentStatus: "partially_refunded", amountPaid: t.order.total, amountRefunded: 1500 });
     expect(await getLedgerSummary(t.sellerId)).toMatchObject({ codOutstanding: t.order.total, refunds: 1500, netPayable: -shippingCharge - 1500 });
     // Refund limit = what the customer paid minus what's refunded.
-    await expect(createRefund(t.sellerId, t.order.id, { amount: t.order.total, method: "easypaisa", reason: "Goodwill" }, t.actor)).rejects.toMatchObject({ code: "REFUND_TOO_LARGE" });
+    await expect(createRefund(t.sellerId, t.order.id, { amount: t.order.total, method: "jazzcash", reason: "Goodwill" }, t.actor)).rejects.toMatchObject({ code: "REFUND_TOO_LARGE" });
   });
 
   it("self delivery (no courier): 'Mark delivered' = the seller collected the cash", async () => {

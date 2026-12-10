@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { isMethodOffered } from "@/constants/payments";
 import { Button, Field, Modal, Select, TextInput, useToast } from "@/components/ui";
 import { formatRs } from "@/services/orders/format";
 import type { MarkPaidMethod } from "@/validators/payments";
@@ -10,12 +11,13 @@ import { fieldErr, FormAlert } from "../settings/formBits";
 
 import { useMarkPaid } from "./hooks";
 
-const METHODS: { value: MarkPaidMethod; label: string }[] = [
+const ALL_METHODS: { value: MarkPaidMethod; label: string }[] = [
   { value: "cash", label: "Cash (in hand)" },
   { value: "bank_transfer", label: "Bank transfer" },
   { value: "jazzcash", label: "JazzCash" },
   { value: "easypaisa", label: "EasyPaisa" },
 ];
+const METHODS = ALL_METHODS.filter((m) => isMethodOffered(m.value));
 
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 8);
 

@@ -485,8 +485,8 @@ describe("charges", () => {
     const c2 = await mk("Logo design");
     const c3 = await mk("Mistake");
 
-    const paid = await post(chargePay, "/x", admin.cookie, { method: "easypaisa", reference: "EP-777", paidAt: "2026-12-09" }, { id: c1.body.data.id });
-    expect(paid.body.data).toMatchObject({ status: "paid", method: "easypaisa", reference: "EP-777" });
+    const paid = await post(chargePay, "/x", admin.cookie, { method: "jazzcash", reference: "JC-777", paidAt: "2026-12-09" }, { id: c1.body.data.id });
+    expect(paid.body.data).toMatchObject({ status: "paid", method: "jazzcash", reference: "JC-777" });
     expect((await post(chargePay, "/x", admin.cookie, { method: "cash" }, { id: c1.body.data.id })).status).toBe(409);
     expect((await post(chargeWaive, "/x", admin.cookie, { reason: "Goodwill" }, { id: c2.body.data.id })).body.data).toMatchObject({ status: "waived", waivedReason: "Goodwill" });
     expect((await post(chargeCancel, "/x", admin.cookie, {}, { id: c3.body.data.id })).body.data.status).toBe("cancelled");
@@ -495,7 +495,7 @@ describe("charges", () => {
     expect(list.body.data.items).toHaveLength(3);
     const logs = await AdminAuditLog.find({ targetSellerId: seller.user._id }).sort({ at: 1 }).lean();
     expect(logs.map((l) => l.action)).toEqual(["charge.create", "charge.create", "charge.create", "charge.paid", "charge.waive", "charge.cancel"]);
-    expect(logs[3].details).toMatchObject({ before: { status: "pending" }, after: { status: "paid", method: "easypaisa" } });
+    expect(logs[3].details).toMatchObject({ before: { status: "pending" }, after: { status: "paid", method: "jazzcash" } });
   });
 
   it("monthly: the cron adds one copy per month (idempotent) until stopped", async () => {

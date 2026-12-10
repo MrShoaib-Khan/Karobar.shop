@@ -103,7 +103,7 @@ The secret goes in the `x-webhook-secret` header, `Authorization: Bearer …`, o
 |---|---|---|
 | JazzCash (hosted checkout) | `JAZZCASH_MERCHANT_ID`, `JAZZCASH_PASSWORD`, `JAZZCASH_INTEGRITY_SALT`, `JAZZCASH_ENV=production` | Return URL `https://karobar.shop/api/webhooks/payments/jazzcash` is sent with each checkout (needs `APP_URL`); the CSP already allows the JazzCash form |
 | Stripe (cards) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `https://karobar.shop/api/webhooks/payments/stripe` (event `checkout.session.completed`) |
-| EasyPaisa | merchant API not publicly documented → `NOT_CONFIGURED` | customers pay by wallet transfer + screenshot |
+| EasyPaisa | **hidden for now** (`EASYPAISA_ENABLED = false` in `src/constants/payments.ts`); merchant API not publicly documented → `NOT_CONFIGURED` | not offered anywhere until switched back on |
 | Bank transfer | nothing — sellers add their account in Payments → Settings | screenshot proofs |
 
 Leave `PAYMENTS_MOCK` unset in production (the mock gateway is off there by default).

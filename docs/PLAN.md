@@ -85,7 +85,8 @@ Contract between 2A and 2B: `processInboundMessage({ sellerId, channelType, conv
 | Courier late on COD remittance | Overdue alert after the courier's payout cycle (TCS/Leopards 10 days, M&P 15, PostEx 5) |
 | Wrong bank-transfer amount | Payment status `partially_paid` with the difference shown |
 | When is a COD order "paid"? | **The customer has paid when the parcel is delivered; the seller has the money when the courier pays it out.** On delivery the collected cash is recorded on the order (`amountPaid`, `paid`) — that is also the refund limit (paid − refunded − pending, same as prepaid). A courier parcel adds `cod_expected` (pending, due after the payout cycle); the remittance settles it into `cod_received`, and only then does it count in the ledger's net payable. Self delivery → `cod_received` at once. Refused / returned → nothing paid, nothing to refund; shipping + return charges stay as money out. Refunds are money out when paid, even before remittance (`services/payments/cod.ts`) |
-| Refund to JazzCash/EasyPaisa | Manual in V1 (seller marks it done, with a reference) — automated when the wallet API is configured |
+| EasyPaisa | **Hidden for now** (founder, 2026-12-10): no public merchant API. `EASYPAISA_ENABLED` in `src/constants/payments.ts` hides it from settings, new orders, payments, refunds, the pay/track pages, the AI and the landing page; old EasyPaisa records still show. Flip it to `true` to bring it back (and re-add it to the marketing copy) |
+| Refund to JazzCash | Manual in V1 (seller marks it done, with a reference) — automated when the wallet API is configured |
 | Platform fee | Calculated monthly by the billing engine; invoices issued to sellers |
 | AI hallucinating prices | The agent may only quote prices/stock returned by tools; replies with numbers are checked against tool results |
 | Voice note / location pin | "Please type your message" / pin stored as an address hint |
@@ -125,7 +126,7 @@ All phases are built and merged on `main`. `npm test` (631 tests), `tsc`, `eslin
 | WhatsApp / Instagram | Demo mode (simulator on dev servers) | Meta business app, app review, `META_APP_SECRET`, verify token; each seller connects their own number |
 | AI | Scripted demo brain (searches products, books from an order form) | `GEMINI_API_KEY` or `OPENAI_API_KEY` |
 | Couriers | Test courier (rates are real rate cards) | PostEx / Leopards merchant API keys; TCS, M&P have no public API docs → `NOT_CONFIGURED` |
-| Payments | COD + bank-transfer screenshots work; mock gateway on dev only | JazzCash merchant credentials, Stripe keys; EasyPaisa API isn't public → screenshots |
+| Payments | COD + bank-transfer screenshots work; mock gateway on dev only | JazzCash merchant credentials, Stripe keys; EasyPaisa is hidden for now (no public API) |
 | SMS | Console (codes in the server log) | An SMS gateway behind `SMS_HTTP_URL` — **needed for phone sign-up in production** |
 | Email | Console outside production; nothing in production | `RESEND_API_KEY` + a verified `EMAIL_FROM` domain |
 
@@ -133,5 +134,6 @@ All phases are built and merged on `main`. `npm test` (631 tests), `tsc`, `eslin
 - Legal review of `/privacy` and `/terms` (drafts), and the Atlas region written into `/privacy`.
 - Real prices per seller (plans are custom; the landing page says "talk to us").
 - Vercel plan: the 5/15/30-minute crons need Pro (or an external scheduler).
-- Refunds to JazzCash/EasyPaisa are manual (seller marks them done) until wallet APIs are available.
+- EasyPaisa is hidden until there is a merchant API (or a decision to offer screenshot-only EasyPaisa).
+- Refunds to JazzCash are manual (seller marks them done) until wallet APIs are available.
 - `next dev` reload loop seen during the build was a stale Turbopack dev cache — `npm run dev:clean` fixes it (README → Troubleshooting).

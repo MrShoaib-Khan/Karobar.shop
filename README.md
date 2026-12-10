@@ -4,8 +4,8 @@
 sell on WhatsApp and Instagram.
 
 One app for products and stock, WhatsApp + Instagram chats with an AI assistant that books orders
-in Urdu, English or Roman Urdu, orders and returns, the cheapest courier with COD, and JazzCash,
-EasyPaisa and bank payments — plus a tracking page for customers and a founder admin console.
+in Urdu, English or Roman Urdu, orders and returns, the cheapest courier with COD, and JazzCash
+and bank payments — plus a tracking page for customers and a founder admin console.
 
 - **Stack:** Next.js 16 (App Router, `src/proxy.ts`), React 19, Tailwind CSS 4, MongoDB + Mongoose 9, TanStack Query, zod, Vercel AI SDK (OpenAI or Gemini), Vitest.
 - **Docs:** [build plan](docs/PLAN.md) · [UI rules](docs/UI.md) · [deploy guide](docs/DEPLOY.md) · [security](docs/SECURITY.md) · [Next.js 16 notes for agents](AGENTS.md)
@@ -20,7 +20,7 @@ EasyPaisa and bank payments — plus a tracking page for customers and a founder
 | Orders | Manual + AI orders, status machine with audit log, atomic stock reservation, cancel rules (RTO warning), COD limit, confirmation SLA with auto-cancel |
 | Customers | Derived from orders, segments, risk score (refusals, returns, fake orders), block list, **delete customer data** on request |
 | Shipping | City zones, rate cards for TCS / Leopards / M&P / PostEx, cheapest-courier pick with COD fee, fuel and remote surcharges, booking + labels + tracking (PostEx and Leopards clients, mock for the rest), courier status sync |
-| Payments | COD, JazzCash, EasyPaisa, bank transfer (screenshot proofs), Stripe; public pay page; ledger, COD remittance reconciliation, overdue COD alerts |
+| Payments | COD, JazzCash, bank transfer (screenshot proofs), Stripe; public pay page; ledger, COD remittance reconciliation, overdue COD alerts |
 | Returns | Return policy, public tracking page with OTP-verified return / "not received" requests, seller review, refunds, exchanges, courier claims, disputes |
 | Insights & admin | Dashboard home, reports and a notifications bell (with email); founder admin with account switcher, website leads, invites, custom plans, charges, monthly invoices, finance and an activity log |
 | Public site | Mobile-first landing page, custom pricing (beta free) with a contact form, privacy policy and terms (drafts), sitemap, robots, manifest, Open Graph image |

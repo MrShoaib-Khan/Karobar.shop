@@ -99,7 +99,7 @@ function PolicyFields({ policy }: { policy: ReturnPolicyDTO }) {
               ]}
             />
           </Field>
-          <Field label="How refunds are paid" hint={form.refundMethod === "original_payment" ? "Cash-on-delivery orders: to the customer's JazzCash, EasyPaisa or bank." : undefined}>
+          <Field label="How refunds are paid" hint={form.refundMethod === "original_payment" ? "Cash-on-delivery orders: to the customer's JazzCash or bank." : undefined}>
             <Select
               value={form.refundMethod}
               onChange={(e) => set("refundMethod", e.target.value as ReturnRefundMethod)}

@@ -229,7 +229,7 @@ export async function assertCodAllowedForRisk(
   if (level === "low") return;
   const policy = await loadPolicy(sellerId, options);
   if (!prepaidRequired(policy.prepaidRiskLevel, level)) return;
-  const message = `${customer.name} is ${RISK_LEVEL_LABELS[level].toLowerCase()} (refused, cancelled or returned orders before). Your rule asks for advance payment — choose bank transfer, JazzCash or EasyPaisa.`;
+  const message = `${customer.name} is ${RISK_LEVEL_LABELS[level].toLowerCase()} (refused, cancelled or returned orders before). Your rule asks for advance payment — choose bank transfer or JazzCash.`;
   throw new HttpError(422, message, { code: "PREPAID_REQUIRED", errors: { paymentMethod: [message] } });
 }
 

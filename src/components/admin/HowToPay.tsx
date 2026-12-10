@@ -7,7 +7,7 @@ export function HowToPay({ info, reference, adminHint }: { info: PaymentInstruct
   if (!info.configured) {
     return adminHint ? (
       <p className="text-sm text-slate-500">
-        Add your account details with the <code className="rounded bg-slate-100 px-1 text-xs">BILLING_*</code> settings (bank, JazzCash, EasyPaisa) so sellers see how to pay you.
+        Add your account details with the <code className="rounded bg-slate-100 px-1 text-xs">BILLING_*</code> settings (bank, JazzCash) so sellers see how to pay you.
       </p>
     ) : (
       <p className="text-sm text-slate-600">Our team will share payment details with you on WhatsApp.</p>

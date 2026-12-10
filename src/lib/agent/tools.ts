@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import { CHANNEL_LABELS, type ChannelType } from "@/constants/channels";
 import { DEFAULT_COD_LIMIT, ORDER_STATUS_LABELS, type OrderStatus } from "@/constants/orders";
-import { PAYMENT_METHOD_LABELS } from "@/constants/payments";
+import { offeredMethods, PAYMENT_METHOD_LABELS } from "@/constants/payments";
 import { isHttpError } from "@/lib/api/errors";
 import { connectDB } from "@/lib/db";
 import { normalizePhone } from "@/lib/phone";
@@ -26,6 +26,9 @@ import type { OrderDTO } from "@/types/order";
 import type { AgentState, ConversationSnapshot, OrderQuote } from "./store";
 
 export const AGENT_PAYMENT_METHODS = ["cod", "bank_transfer", "jazzcash", "easypaisa"] as const;
+type AgentPaymentMethod = (typeof AGENT_PAYMENT_METHODS)[number];
+/** What the AI may offer right now (hidden methods never reach the model's tool schema). */
+const AGENT_METHOD_CHOICES = offeredMethods(AGENT_PAYMENT_METHODS) as [AgentPaymentMethod, ...AgentPaymentMethod[]];
 
 export interface ToolCallLog {
   name: string;
@@ -374,7 +377,7 @@ export function buildAgentTools(ctx: AgentToolContext) {
           )
           .min(1)
           .max(10),
-        paymentMethod: z.enum(AGENT_PAYMENT_METHODS).default("cod"),
+        paymentMethod: z.enum(AGENT_METHOD_CHOICES).default("cod"),
         notes: z.string().trim().max(500).optional(),
         confirmed: z.boolean().optional().describe("true only after the customer agreed to the summary"),
       }),
@@ -448,7 +451,7 @@ export function buildAgentTools(ctx: AgentToolContext) {
             code: "COD_LIMIT",
             codLimit,
             total: quote.total,
-            message: `Cash on delivery is only for orders up to ${formatRs(codLimit)}. Offer advance payment by bank transfer, JazzCash or EasyPaisa, or a smaller order.`,
+            message: `Cash on delivery is only for orders up to ${formatRs(codLimit)}. Offer advance payment by bank transfer or JazzCash, or a smaller order.`,
           };
         }
 
@@ -537,7 +540,7 @@ export function buildAgentTools(ctx: AgentToolContext) {
               return { ok: false, code: "CUSTOMER_BLOCKED", message: "This order can't be placed on chat. Politely say the team will get in touch. Don't mention blocking." };
             }
             if (error.code === "COD_LIMIT") {
-              return { ok: false, code: "COD_LIMIT", codLimit, message: `Cash on delivery is only for orders up to ${formatRs(codLimit)}. Offer advance payment by bank transfer, JazzCash or EasyPaisa.` };
+              return { ok: false, code: "COD_LIMIT", codLimit, message: `Cash on delivery is only for orders up to ${formatRs(codLimit)}. Offer advance payment by bank transfer or JazzCash.` };
             }
             if (error.code === "PRODUCT_UNAVAILABLE" || error.code === "VALIDATION_ERROR" || error.status === 400) {
               const fields = Object.values(error.errors ?? {}).flat().filter(Boolean).slice(0, 3);

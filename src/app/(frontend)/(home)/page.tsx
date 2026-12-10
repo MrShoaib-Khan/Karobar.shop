@@ -14,13 +14,13 @@ import { SITE, siteUrl } from "@/components/landing/site";
 
 const title = `${SITE.name} — ${SITE.tagline}`;
 const description =
-  "Run your online shop from your phone: products and stock, WhatsApp and Instagram chats, an AI assistant that books orders in Urdu, English or Roman Urdu, the cheapest courier with COD, and JazzCash, EasyPaisa and bank payments. Free for beta sellers.";
+  "Run your online shop from your phone: products and stock, WhatsApp and Instagram chats, an AI assistant that books orders in Urdu, English or Roman Urdu, the cheapest courier with COD, and JazzCash and bank payments. Free for beta sellers.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
   alternates: { canonical: "/" },
-  keywords: ["online selling Pakistan", "WhatsApp orders", "Instagram shop", "COD courier", "TCS Leopards PostEx M&P", "JazzCash EasyPaisa", "AI chatbot Urdu"],
+  keywords: ["online selling Pakistan", "WhatsApp orders", "Instagram shop", "COD courier", "TCS Leopards PostEx M&P", "JazzCash", "AI chatbot Urdu"],
   openGraph: { type: "website", url: "/", siteName: SITE.name, title, description, locale: "en_PK" },
   twitter: { card: "summary_large_image", title, description },
 };

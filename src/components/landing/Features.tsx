@@ -35,7 +35,7 @@ const FEATURES: { icon: LucideIcon; title: string; text: string; tone: string }[
   },
   {
     icon: CreditCard,
-    title: "COD, JazzCash, EasyPaisa & bank",
+    title: "COD, JazzCash & bank",
     text: "Send customers a payment link for wallet or bank transfer, check screenshots in one tap, and see which COD money each courier still owes you.",
     tone: "bg-teal-50 text-teal-700",
   },

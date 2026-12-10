@@ -1,3 +1,5 @@
+import { isMethodOffered } from "@/constants/payments";
+
 /**
  * How sellers pay Karobar (shown on invoices and in the seller's "Plan & billing").
  * Set through env: BILLING_BANK_NAME, BILLING_ACCOUNT_TITLE, BILLING_ACCOUNT_NUMBER (or IBAN),
@@ -18,7 +20,8 @@ export function paymentInstructions(): PaymentInstructions {
   const accountNumber = env("BILLING_ACCOUNT_NUMBER");
   const bank = bankName && accountNumber ? { bankName, accountTitle: env("BILLING_ACCOUNT_TITLE") ?? "Karobar.shop", accountNumber } : null;
   const jazzcash = env("BILLING_JAZZCASH_NUMBER");
-  const easypaisa = env("BILLING_EASYPAISA_NUMBER");
+  // Hidden while EasyPaisa is switched off (see EASYPAISA_ENABLED).
+  const easypaisa = isMethodOffered("easypaisa") ? env("BILLING_EASYPAISA_NUMBER") : null;
   return {
     bank,
     jazzcash,

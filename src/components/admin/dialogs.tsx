@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { offeredMethods } from "@/constants/payments";
 import { fieldErr, FormAlert } from "@/components/settings/formBits";
 import { Button, Checkbox, Field, Modal, Select, TextInput, Textarea, useToast } from "@/components/ui";
 import { apiPost } from "@/lib/fetcher";
@@ -122,7 +123,7 @@ export function PaymentDialog({ open, onClose, url, title, amountDue, askAmount 
           </Field>
         )}
         <Field label="Paid by" error={fieldErr(m.error, "method")} required>
-          <Select value={method} onChange={(e) => setMethod(e.target.value)} options={BILLING_PAYMENT_METHODS.map((v) => ({ value: v, label: BILLING_PAYMENT_METHOD_LABELS[v] }))} />
+          <Select value={method} onChange={(e) => setMethod(e.target.value)} options={offeredMethods(BILLING_PAYMENT_METHODS).map((v) => ({ value: v, label: BILLING_PAYMENT_METHOD_LABELS[v] }))} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Reference" hint="Transaction ID or receipt no." error={fieldErr(m.error, "reference")}>

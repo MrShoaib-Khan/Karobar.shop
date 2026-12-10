@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { COURIERS } from "@/constants/couriers";
 import { LEDGER_ENTRY_TYPES } from "@/constants/ledger";
-import { PAYMENT_METHODS, PAYMENT_RECORD_STATUSES } from "@/constants/payments";
+import { isMethodOffered, METHOD_HIDDEN_MESSAGE, PAYMENT_METHODS, PAYMENT_RECORD_STATUSES } from "@/constants/payments";
 import { normalizePhone } from "@/lib/phone";
 
 // ---------------------------------------------------------------------------
@@ -100,7 +100,7 @@ export const paymentSettingsSchema = z
       if (!b.accountTitle) ctx.addIssue({ code: "custom", path: ["bankTransfer", "accountTitle"], message: "Enter the name on the account" });
       if (!b.iban) ctx.addIssue({ code: "custom", path: ["bankTransfer", "iban"], message: "Enter your IBAN" });
     }
-    if (!s.cod.enabled && !s.jazzcash.enabled && !s.easypaisa.enabled && !s.bankTransfer.enabled && !s.card.enabled) {
+    if (!s.cod.enabled && !s.jazzcash.enabled && !(s.easypaisa.enabled && isMethodOffered("easypaisa")) && !s.bankTransfer.enabled && !s.card.enabled) {
       ctx.addIssue({ code: "custom", path: ["cod", "enabled"], message: "Keep at least one way for customers to pay" });
     }
   })
@@ -128,7 +128,7 @@ export type ManualTransferMethod = (typeof MANUAL_TRANSFER_METHODS)[number];
 
 /** Public proof upload (multipart fields besides `file`). */
 export const proofUploadSchema = z.object({
-  method: z.enum(MANUAL_TRANSFER_METHODS, { message: "Choose how you paid" }),
+  method: z.enum(MANUAL_TRANSFER_METHODS, { message: "Choose how you paid" }).refine(isMethodOffered, METHOD_HIDDEN_MESSAGE),
   amount: amountSchema,
   reference: optionalText(60),
   senderName: optionalText(80),
@@ -138,7 +138,7 @@ export type ProofUploadInput = z.infer<typeof proofUploadSchema>;
 export const GATEWAY_METHODS = ["jazzcash", "easypaisa", "stripe"] as const;
 export type GatewayMethod = (typeof GATEWAY_METHODS)[number];
 
-export const checkoutSchema = z.object({ method: z.enum(GATEWAY_METHODS, { message: "Choose a payment method" }) });
+export const checkoutSchema = z.object({ method: z.enum(GATEWAY_METHODS, { message: "Choose a payment method" }).refine(isMethodOffered, METHOD_HIDDEN_MESSAGE) });
 
 export const approvePaymentSchema = z.object({
   /** Amount actually received; defaults to what the customer entered. */
@@ -157,7 +157,7 @@ export type MarkPaidMethod = (typeof MARK_PAID_METHODS)[number];
 
 export const markPaidSchema = z.object({
   amount: amountSchema,
-  method: z.enum(MARK_PAID_METHODS, { message: "Choose how you were paid" }),
+  method: z.enum(MARK_PAID_METHODS, { message: "Choose how you were paid" }).refine(isMethodOffered, METHOD_HIDDEN_MESSAGE),
   reference: optionalText(80),
 });
 export type MarkPaidInput = z.infer<typeof markPaidSchema>;

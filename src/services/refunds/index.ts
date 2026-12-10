@@ -5,7 +5,7 @@
  *
  * - Prepaid orders go back to the original method (manual in V1: the seller pays and enters the
  *   reference; automated later when a gateway refund API exists).
- * - COD orders are refunded by JazzCash / EasyPaisa / bank transfer to the customer's details.
+ * - COD orders are refunded by JazzCash / bank transfer (EasyPaisa too when it is switched on) to the customer's details.
  * - The amount can't exceed what the customer paid minus what is already refunded or pending.
  * - Completing a refund updates the order's `amountRefunded` + `paymentStatus`, writes a `refund`
  *   ledger entry (debit), completes the linked return request and texts the customer.
@@ -171,7 +171,7 @@ export async function createRefund(sellerId: Oid, orderId: string | Types.Object
     let toOriginalMethod = false;
     if (data.method === "original") {
       if (order.paymentMethod === "cod") {
-        const message = "Cash-on-delivery orders are refunded by JazzCash, EasyPaisa or bank transfer.";
+        const message = "Cash-on-delivery orders are refunded by JazzCash or bank transfer.";
         throw badRequest(message, { method: [message] }, REFUND_ERROR_CODES.INVALID_METHOD);
       }
       method = order.paymentMethod;

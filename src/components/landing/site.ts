@@ -11,7 +11,7 @@ export const SITE = {
   tagline: "Apna business, ab smart tareeqay se!",
   taglineUrdu: "اپنا بزنس، اب سمارٹ طریقے سے!",
   description:
-    "Karobar.shop helps Pakistani online sellers run their business from one place: products and stock, WhatsApp and Instagram chats, an AI assistant that books orders in Urdu, English or Roman Urdu, the cheapest courier with COD, and JazzCash, EasyPaisa and bank payments.",
+    "Karobar.shop helps Pakistani online sellers run their business from one place: products and stock, WhatsApp and Instagram chats, an AI assistant that books orders in Urdu, English or Roman Urdu, the cheapest courier with COD, and JazzCash and bank payments.",
   email: "hello@karobar.shop",
   themeColor: "#059669",
 } as const;

@@ -1,6 +1,6 @@
 import type { Types } from "mongoose";
 
-import { PAYMENT_METHOD_LABELS } from "@/constants/payments";
+import { isMethodOffered, offeredMethods, PAYMENT_METHOD_LABELS } from "@/constants/payments";
 import { connectDB } from "@/lib/db";
 import { gatewayFor, stripeEnabled } from "@/lib/payments";
 import { jazzcashConfig } from "@/lib/payments/config";
@@ -41,7 +41,7 @@ function toSettingsDTO(s: SettingsShape): PaymentSettingsDTO {
   return {
     cod: { enabled: s.cod?.enabled ?? true },
     jazzcash: wallet(s.jazzcash),
-    easypaisa: wallet(s.easypaisa),
+    easypaisa: isMethodOffered("easypaisa") ? wallet(s.easypaisa) : { ...wallet(s.easypaisa), enabled: false, useGateway: false },
     bankTransfer: {
       enabled: Boolean(s.bankTransfer?.enabled),
       bankName: s.bankTransfer?.bankName ?? null,
@@ -51,7 +51,7 @@ function toSettingsDTO(s: SettingsShape): PaymentSettingsDTO {
     },
     card: { enabled: Boolean(s.card?.enabled) && stripeEnabled() },
     instructions: s.instructions ?? null,
-    gateways: { jazzcash: gatewayState("jazzcash"), easypaisa: gatewayState("easypaisa"), card: stripeEnabled() },
+    gateways: { jazzcash: gatewayState("jazzcash"), easypaisa: isMethodOffered("easypaisa") ? gatewayState("easypaisa") : "off", card: stripeEnabled() },
   };
 }
 
@@ -71,9 +71,11 @@ export async function updatePaymentSettings(sellerId: Oid, input: PaymentSetting
   const values = paymentSettingsSchema.parse(input);
   // Cards can only be switched on when the platform has Stripe keys.
   const card = { enabled: values.card.enabled && stripeEnabled() };
+  // A hidden wallet (EasyPaisa for now) can't be switched on; its saved details are kept.
+  const easypaisa = isMethodOffered("easypaisa") ? values.easypaisa : { ...values.easypaisa, enabled: false, useGateway: false };
   const doc = await PaymentSettings.findOneAndUpdate(
     { sellerId: oid(sellerId) },
-    { $set: { ...values, card } },
+    { $set: { ...values, card, easypaisa } },
     { upsert: true, returnDocument: "after", runValidators: true, setDefaultsOnInsert: true }
   ).lean<IPaymentSettings>();
   return toSettingsDTO(doc!);
@@ -86,7 +88,7 @@ export async function updatePaymentSettings(sellerId: Oid, input: PaymentSetting
  */
 export function customerMethods(s: SettingsShape): PayMethodDTO[] {
   const out: PayMethodDTO[] = [];
-  for (const method of ["jazzcash", "easypaisa"] as const) {
+  for (const method of offeredMethods(["jazzcash", "easypaisa"] as const)) {
     const w = s[method];
     if (!w?.enabled) continue;
     const gateway = w.useGateway ? gatewayFor(method) : null;

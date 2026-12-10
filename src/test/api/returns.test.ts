@@ -166,10 +166,10 @@ describe("seller returns API", () => {
 
   it("the order cancel route records a refund for a prepaid order", async () => {
     const { sellerId, cookie } = await setupSeller();
-    const { order } = await placeOrder(sellerId, { paymentMethod: "easypaisa", upTo: "confirmed" });
+    const { order } = await placeOrder(sellerId, { paymentMethod: "jazzcash", upTo: "confirmed" });
     const res = await callRoute(cancelRoute, makeRequest(`/api/orders/${order.id}/cancel`, { body: { reason: "Out of stock" }, cookie }), { id: order.id });
     expect(res.status).toBe(200);
     expect(res.body.data.status).toBe("cancelled");
-    expect(await Refund.findOne({ orderId: order.id }).lean()).toMatchObject({ amount: 7500, method: "easypaisa", source: "cancellation" });
+    expect(await Refund.findOne({ orderId: order.id }).lean()).toMatchObject({ amount: 7500, method: "jazzcash", source: "cancellation" });
   });
 });

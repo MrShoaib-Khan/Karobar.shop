@@ -22,7 +22,7 @@ const FAQS: { q: string; a: ReactNode }[] = [
     a: "Meta (the company behind WhatsApp and Instagram) checks every business first. This usually takes a few working days, sometimes longer. Instagram needs a professional account linked to a Facebook page. Products, orders, couriers and payments all work while you wait, and you can test the AI assistant in the meantime.",
   },
   {
-    q: "Can customers pay with JazzCash, EasyPaisa or bank transfer?",
+    q: "Can customers pay with JazzCash or bank transfer?",
     a: "Yes. Each order can have a payment link where the customer pays by bank transfer or wallet and uploads the screenshot; you approve it in one tap. Direct wallet checkout switches on once your merchant account is connected.",
   },
   {

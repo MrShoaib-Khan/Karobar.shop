@@ -24,7 +24,7 @@ import {
 } from "@/components/ui";
 import { ORDER_CHANNELS, ORDER_CHANNEL_LABELS } from "@/constants/channels";
 import { ORDER_STATUSES, type OrderStatus } from "@/constants/orders";
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS, PAYMENT_STATUSES, PAYMENT_STATUS_LABELS } from "@/constants/payments";
+import { offeredMethods, PAYMENT_METHOD_LABELS, PAYMENT_METHODS, PAYMENT_STATUS_LABELS, PAYMENT_STATUSES } from "@/constants/payments";
 import { cn } from "@/lib/cn";
 import { displayPhone, formatDateTime, formatRs } from "@/services/orders/format";
 import type { OrderSummaryDTO } from "@/types/order";
@@ -198,7 +198,7 @@ export default function OrdersList() {
               <Select
                 value={values.paymentMethod}
                 onChange={(e) => set({ paymentMethod: e.target.value })}
-                options={[{ value: "", label: "All methods" }, ...PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] }))]}
+                options={[{ value: "", label: "All methods" }, ...offeredMethods(PAYMENT_METHODS).map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] }))]}
               />
             </Field>
             <Field label="Payment status" className="col-span-2 sm:col-span-1">

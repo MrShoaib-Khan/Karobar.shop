@@ -452,7 +452,7 @@ export async function submitReturnRequest(
   const photoRequired = policy.requirePhotoProof && data.reason !== "missing_item";
   if (photoRequired && photos.length === 0) throw badRequest("Please add at least one photo of the item", { photos: ["Add at least one photo"] }, "PHOTO_REQUIRED");
   if (order.paymentMethod === "cod" && data.resolution === "refund" && !data.refundAccount) {
-    throw badRequest("Tell us where to send your refund", { refundAccount: ["Add your JazzCash, EasyPaisa or bank details"] }, "VALIDATION_ERROR");
+    throw badRequest("Tell us where to send your refund", { refundAccount: ["Add your JazzCash or bank details"] }, "VALIDATION_ERROR");
   }
   // Counted once the request is valid, so a customer fixing typos isn't locked out.
   await limitSubmissions(order, options.ip);

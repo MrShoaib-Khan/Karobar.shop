@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import { Button, Field, Modal, Select, TextInput, Textarea, useToast } from "@/components/ui";
 import type { Province } from "@/constants/geo";
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/constants/payments";
+import { isMethodOffered, PAYMENT_METHOD_LABELS, PAYMENT_METHODS, type PaymentMethod } from "@/constants/payments";
 import { isApiError, type FieldErrors } from "@/lib/fetcher";
 import { displayPhone, formatRs } from "@/services/orders/format";
 import type { OrderDTO } from "@/types/order";
@@ -165,7 +165,7 @@ export default function EditOrderModal({ order, open, onClose }: { order: OrderD
           <h3 className="text-sm font-bold text-slate-900">Payment</h3>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Method" error={err("paymentMethod")} className="sm:col-span-1">
-              <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)} options={PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] }))} />
+              <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)} options={PAYMENT_METHODS.filter((m) => isMethodOffered(m) || m === order.paymentMethod).map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] }))} />
             </Field>
             <Field label="Delivery charge" error={err("shippingFee")}>
               <TextInput inputMode="numeric" prefix="Rs" value={shippingFee} onChange={(e) => setShippingFee(e.target.value.replace(/[^\d]/g, ""))} placeholder="0" />

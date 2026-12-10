@@ -5,6 +5,7 @@ import { Check, CheckCircle2, Circle, Copy, ExternalLink, ImagePlus, MapPin, Mes
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { isMethodOffered } from "@/constants/payments";
 import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, Select, SkeletonText, TextInput, Textarea, useToast } from "@/components/ui";
 import { apiGet, apiPost, apiUpload, isApiError } from "@/lib/fetcher";
 import { cn } from "@/lib/cn";
@@ -620,7 +621,7 @@ function ReturnForm({ data, token, onCancel, onDone }: { data: TrackDTO; token: 
   const e = submit.error;
   const firstItemError = isApiError(e) ? Object.entries(e.errors ?? {}).find(([k]) => k.startsWith("items"))?.[1]?.[0] : undefined;
   const resolutions = [
-    { value: "refund" as const, title: "Money back", text: data.returns.needsRefundAccount ? "To your JazzCash, EasyPaisa or bank account" : "To the way you paid" },
+    { value: "refund" as const, title: "Money back", text: data.returns.needsRefundAccount ? "To your JazzCash or bank account" : "To the way you paid" },
     ...(data.policy.allowExchange ? [{ value: "exchange" as const, title: "Exchange", text: "Different size, colour or item" }] : []),
     ...(data.policy.allowExchange || SELLER_FAULT.includes(reason) ? [{ value: "replacement" as const, title: "Replacement", text: "Send the same item again" }] : []),
   ];
@@ -679,7 +680,7 @@ function ReturnForm({ data, token, onCancel, onDone }: { data: TrackDTO; token: 
                   { value: "jazzcash", label: "JazzCash" },
                   { value: "easypaisa", label: "EasyPaisa" },
                   { value: "bank_transfer", label: "Bank account" },
-                ]}
+                ].filter((m) => isMethodOffered(m.value))}
               />
             </Field>
             <Field label="Account name" required error={fieldErr(e, "refundAccount.accountTitle")}>

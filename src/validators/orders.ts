@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { ORDER_CHANNELS } from "@/constants/channels";
 import { ORDER_STATUSES } from "@/constants/orders";
-import { PAYMENT_METHODS, PAYMENT_STATUSES } from "@/constants/payments";
+import { isMethodOffered, METHOD_HIDDEN_MESSAGE, PAYMENT_METHODS, PAYMENT_STATUSES } from "@/constants/payments";
 
 import { addressInputSchema, objectIdSchema, optionalText, phoneSchema } from "./customers";
 
@@ -45,7 +45,7 @@ export const createOrderSchema = z.object({
   shippingAddress: addressInputSchema,
   shippingFee: money("Delivery charge").optional().default(0),
   discount: money("Discount").optional().default(0),
-  paymentMethod: z.enum(PAYMENT_METHODS).optional().default("cod"),
+  paymentMethod: z.enum(PAYMENT_METHODS).refine(isMethodOffered, METHOD_HIDDEN_MESSAGE).optional().default("cod"),
   channel: z.enum(ORDER_CHANNELS).optional().default("manual"),
   customerNote: optionalText(1000, "Customer note"),
   /** Optional first internal note. */

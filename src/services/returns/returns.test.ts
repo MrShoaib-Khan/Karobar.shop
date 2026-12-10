@@ -140,7 +140,7 @@ describe("customer return requests", () => {
   it("enforces the return window from delivery and needs a delivered order", async () => {
     const { sellerId } = await setupSeller();
     const shipped = await placeOrder(sellerId, { upTo: "shipped" });
-    const body = (id: string) => ({ items: [{ orderItemId: id, quantity: 1 }], reason: "damaged" as const, resolution: "refund" as const, refundAccount: { method: "easypaisa" as const, accountTitle: "Sana", accountNumber: "03001234567" } });
+    const body = (id: string) => ({ items: [{ orderItemId: id, quantity: 1 }], reason: "damaged" as const, resolution: "refund" as const, refundAccount: { method: "jazzcash" as const, accountTitle: "Sana", accountNumber: "03001234567" } });
     const e1 = await expectHttpError(customerReturn(shipped.order.id, body(shipped.order.items[0].id)), 409, "RETURN_NOT_ALLOWED");
     expect(e1.message).toMatch(/after your parcel is delivered/);
 
@@ -233,7 +233,7 @@ describe("seller review", () => {
 
   it("write-off keeps damaged items out of stock and a partial return leaves the order delivered", async () => {
     const { sellerId, actor } = await setupSeller();
-    const { order, products } = await placeOrder(sellerId, { paymentMethod: "easypaisa" });
+    const { order, products } = await placeOrder(sellerId, { paymentMethod: "jazzcash" });
     const req = await customerReturn(order.id, { items: [{ orderItemId: order.items[0].id, quantity: 1 }], reason: "damaged", resolution: "refund" });
     await approveReturn(sellerId, req.id, { resolution: "refund" }, actor);
     expect((await Order.findById(order.id).lean())!.status).toBe("delivered");
@@ -376,11 +376,11 @@ describe("refunds", () => {
 
     const { order } = await placeOrder(sellerId);
     await expectHttpError(createRefund(sellerId, order.id, { amount: 100, method: "original", reason: "Test refund" }, actor), 400, "INVALID_REFUND_METHOD");
-    const r = await createRefund(sellerId, order.id, { amount: 7500, method: "easypaisa", reason: "All", destination: { accountTitle: "Sana", accountNumber: "03451234567" } }, actor);
-    await expectHttpError(createRefund(sellerId, order.id, { amount: 1, method: "easypaisa", reason: "Test refund" }, actor), 409, "NOTHING_TO_REFUND");
+    const r = await createRefund(sellerId, order.id, { amount: 7500, method: "jazzcash", reason: "All", destination: { accountTitle: "Sana", accountNumber: "03451234567" } }, actor);
+    await expectHttpError(createRefund(sellerId, order.id, { amount: 1, method: "jazzcash", reason: "Test refund" }, actor), 409, "NOTHING_TO_REFUND");
     const failed = await failRefund(sellerId, r.id, { reason: "Wrong wallet number" }, actor);
     expect(failed).toMatchObject({ status: "failed", failureReason: "Wrong wallet number" });
-    await expect(createRefund(sellerId, order.id, { amount: 7500, method: "easypaisa", reason: "Retry" }, actor)).resolves.toBeTruthy();
+    await expect(createRefund(sellerId, order.id, { amount: 7500, method: "jazzcash", reason: "Retry" }, actor)).resolves.toBeTruthy();
     expect(await LedgerEntry.countDocuments({ sellerId, type: "refund" })).toBe(0);
   });
 

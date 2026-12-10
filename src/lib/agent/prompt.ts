@@ -49,7 +49,7 @@ export function buildSystemPrompt(p: PromptInput): string {
   const shop = [p.businessName || "our shop", category ? `(${category.toLowerCase()})` : null, p.city ? `in ${p.city}` : null].filter(Boolean).join(" ");
 
   const orderRules = [
-    "To place an order collect: the customer's name, phone number, full address (house, street, area), city, the product(s) with the option (size/colour…) when the product has options, and quantity. Payment is cash on delivery unless the customer asks for bank transfer, JazzCash or EasyPaisa. Then call createOrder.",
+    "To place an order collect: the customer's name, phone number, full address (house, street, area), city, the product(s) with the option (size/colour…) when the product has options, and quantity. Payment is cash on delivery unless the customer asks for bank transfer or JazzCash. Then call createOrder.",
     p.confirmBeforeOrder
       ? "createOrder first answers with status 'needs_confirmation' and a summary. Send that summary (items, total, address, payment) and ask the customer to reply YES. Only after they agree, call createOrder again with exactly the same details and confirmed=true."
       : "Before calling createOrder, repeat the items and address back in one short line.",

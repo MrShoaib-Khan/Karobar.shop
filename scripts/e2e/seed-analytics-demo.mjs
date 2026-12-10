@@ -174,7 +174,7 @@ for (let i = 0; i < N; i++) {
     hour: 9 + Math.floor(rand() * 13),
     person: PEOPLE[i < 12 ? i : Math.floor(rand() * PEOPLE.length)],
     channel: weighted([["whatsapp", 46], ["instagram", 26], ["manual", 22], ["web", 6]]),
-    payment: weighted([["cod", 70], ["bank_transfer", 12], ["jazzcash", 10], ["easypaisa", 8]]),
+    payment: weighted([["cod", 70], ["bank_transfer", 12], ["jazzcash", 18]]),
     items: Array.from({ length: rand() < 0.25 ? 2 : 1 }, () => ({ p: products[pick(popular)], qty: rand() < 0.2 ? 2 : 1 })),
     courier: weighted(COURIERS.map((k, j) => [k, [40, 25, 20, 10, 5][j]])),
   });

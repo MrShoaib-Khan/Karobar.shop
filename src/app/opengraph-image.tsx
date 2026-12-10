@@ -23,7 +23,7 @@ export default function OpengraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ display: "flex", fontSize: 66, fontWeight: 800, lineHeight: 1.08, letterSpacing: -2, maxWidth: 1000 }}>Sell on WhatsApp &amp; Instagram. We handle the rest.</div>
-          <div style={{ display: "flex", fontSize: 30, color: "#a7f3d0" }}>AI orders in Urdu · Cheapest courier with COD · JazzCash, EasyPaisa & bank</div>
+          <div style={{ display: "flex", fontSize: 30, color: "#a7f3d0" }}>AI orders in Urdu · Cheapest courier with COD · JazzCash & bank</div>
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 28 }}>
           <div style={{ display: "flex", color: "#d1fae5", fontStyle: "italic" }}>Apna business, ab smart tareeqay se!</div>

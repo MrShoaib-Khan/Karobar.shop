@@ -8,9 +8,11 @@ import { Payment } from "@/models/Payment";
 import { createOrder } from "@/services/orders";
 import { makeProduct, orderInput, sellerActor } from "@/services/orders/test-fixtures";
 import { createTestSeller } from "@/test/helpers";
-import { isValidPkIban, normalizeWalletNumber, paymentSettingsSchema } from "@/validators/payments";
+import { createOrderSchema } from "@/validators/orders";
+import { isValidPkIban, markPaidSchema, normalizeWalletNumber, paymentSettingsSchema } from "@/validators/payments";
 
 import { runInTransaction } from "../inventory/transaction";
+import { customerMethods, DEFAULT_PAYMENT_SETTINGS } from "./settings";
 
 import {
   MAX_PENDING_PROOFS,
@@ -86,7 +88,18 @@ describe("payment settings validation", () => {
     const seller = await createTestSeller();
     const saved = await updatePaymentSettings(seller.user._id, { ...BASE_SETTINGS, card: { enabled: true } });
     expect(saved.card.enabled).toBe(false);
-    expect(saved.gateways).toEqual({ jazzcash: "test", easypaisa: "test", card: false });
+    expect(saved.gateways).toEqual({ jazzcash: "test", easypaisa: "off", card: false });
+  });
+
+  it("keeps EasyPaisa hidden: it can't be switched on or offered to customers", async () => {
+    const seller = await createTestSeller();
+    const easypaisa = { enabled: true, accountTitle: "Sana Malik", accountNumber: "0345 1234567", useGateway: true };
+    const saved = await updatePaymentSettings(seller.user._id, { ...BASE_SETTINGS, easypaisa });
+    expect(saved.easypaisa).toMatchObject({ enabled: false, useGateway: false, accountNumber: "+923451234567" });
+    expect(customerMethods({ ...DEFAULT_PAYMENT_SETTINGS, easypaisa: { ...easypaisa, accountNumber: "+923451234567" } }).map((m) => m.method)).not.toContain("easypaisa");
+    expect(markPaidSchema.safeParse({ amount: 100, method: "easypaisa" }).success).toBe(false);
+    expect(createOrderSchema.shape.paymentMethod.safeParse("easypaisa").success).toBe(false);
+    expect(createOrderSchema.shape.paymentMethod.safeParse("jazzcash").success).toBe(true);
   });
 });
 
@@ -168,7 +181,8 @@ describe("proof upload and review", () => {
     expect(p).toMatchObject({ status: "submitted", claimedAmount: 3000, expectedAmount: 3000, provider: "manual", proof: { reference: "IBFT-998" } });
     expect(await Notification.countDocuments({ sellerId, type: "payment_proof" })).toBe(1);
 
-    await expect(submitProof(token, { method: "easypaisa", amount: "3000" }, png(), { ip: ip() })).rejects.toMatchObject({ status: 400, code: "METHOD_NOT_ACCEPTED" });
+    // EasyPaisa is hidden for now, so it is refused before the shop's settings are even read.
+    await expect(submitProof(token, { method: "easypaisa", amount: "3000" }, png(), { ip: ip() })).rejects.toMatchObject({ name: "ZodError" });
     await expect(submitProof(token, { method: "bank_transfer", amount: "0" }, png(), { ip: ip() })).rejects.toMatchObject({ name: "ZodError" });
     await expect(submitProof(token, { method: "bank_transfer", amount: "100" }, new File([Buffer.from("not an image")], "a.png", { type: "image/png" }), { ip: ip() })).rejects.toMatchObject({ status: 400 });
     const big = new File([Buffer.alloc(5 * 1024 * 1024 + 1)], "big.png", { type: "image/png" });

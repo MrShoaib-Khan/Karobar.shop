@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Field, PageHeader, Spinner, TextInput, Textarea, useToast } from "@/components/ui";
 import { DEFAULT_COD_LIMIT } from "@/constants/orders";
-import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/constants/payments";
+import { offeredMethods, PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/constants/payments";
 import { useMe } from "@/hooks/useMe";
 import { cn } from "@/lib/cn";
 import { isApiError, type FieldErrors } from "@/lib/fetcher";
@@ -36,7 +36,7 @@ const STEPS = [
   { title: "Review", description: "Check everything, then create the order." },
 ] as const;
 
-const PAY_OPTIONS: PaymentMethod[] = ["cod", "bank_transfer", "jazzcash", "easypaisa"];
+const PAY_OPTIONS: PaymentMethod[] = offeredMethods<PaymentMethod>(["cod", "bank_transfer", "jazzcash", "easypaisa"]);
 
 type AddressForm = { line1: string; area: string; city: string; landmark: string };
 const EMPTY_ADDRESS: AddressForm = { line1: "", area: "", city: "", landmark: "" };
@@ -367,7 +367,7 @@ export default function NewOrderWizard() {
         <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
           <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden />
           <p>
-            {err("paymentMethod") ?? `Cash on delivery is limited to ${formatRs(codLimit)} per order.`} Ask for advance payment (bank transfer, JazzCash or EasyPaisa) or split
+            {err("paymentMethod") ?? `Cash on delivery is limited to ${formatRs(codLimit)} per order.`} Ask for advance payment (bank transfer or JazzCash) or split
             the order.
           </p>
         </div>
