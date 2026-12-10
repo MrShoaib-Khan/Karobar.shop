@@ -13,6 +13,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { callRoute, createTestSeller, makeRequest } from "@/test/helpers";
+import { CHANNEL_TOKEN_PLAINTEXT } from "@/test/route-guards/channels.guard";
 import { METHODS, type GuardFixture, type GuardModule, type Method } from "@/test/route-guards/registry";
 
 const GUARD_MODULES: GuardModule[] = Object.values(
@@ -126,7 +127,7 @@ describe("route guards", () => {
     for (const f of Object.values(fixtures)) await f.verifyUnchanged?.();
   });
 
-  it("no GET response leaks _id, passwords, hashes or encrypted fields", async () => {
+  it("no GET response leaks _id, passwords, hashes, encrypted fields or a channel access token", async () => {
     const owner = await createTestSeller();
     const fixtures = await setupAll(owner.user._id);
     const BAD = /^(_id|__v|password|.*[hH]ash|encrypted.*|.*Encrypted|iv|authTag|publicToken)$/;
@@ -141,20 +142,26 @@ describe("route guards", () => {
     };
 
     const found: string[] = [];
+    const tokenChecked: string[] = [];
     let checked = 0;
     for (const r of [...sellerRoutes, ROUTES.find((x) => x.route === "me")!]) {
       const mod = (await import(/* @vite-ignore */ r.file)) as { GET?: Handler };
       if (!mod.GET || r.route.includes("[imageId]")) continue;
-      if (r.route in NOT_ID_ROUTES) continue;
-      const { url, params } = urlFor(r.route, fixtures[r.route.split("/")[0]]?.params ?? { id: "" });
+      const fixture = fixtures[r.route.split("/")[0]];
+      // Non-id routes (e.g. channels/[type]) are checked when their module gives params for them.
+      if (r.route in NOT_ID_ROUTES && !fixture) continue;
+      const { url, params } = urlFor(r.route, fixture?.params ?? { id: "" });
       const res = await callRoute(mod.GET, makeRequest(url, { cookie: owner.cookie }), params);
       if (res.status !== 200) continue;
       checked++;
+      tokenChecked.push(url);
+      if (JSON.stringify(res.body).includes(CHANNEL_TOKEN_PLAINTEXT)) found.push(`${url}: channel access token`);
       if (typeof res.body === "string") {
         if (/\b(_id|password|phoneHash|publicToken)\b/.test(res.body.split("\n")[0])) found.push(`${url}: CSV header`);
       } else leaks(res.body, url, found);
     }
     expect(checked).toBeGreaterThan(15);
+    expect(tokenChecked).toEqual(expect.arrayContaining(["/api/channels", "/api/channels/whatsapp"]));
     expect(found).toEqual([]);
   });
 

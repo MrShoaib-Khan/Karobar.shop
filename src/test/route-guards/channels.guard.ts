@@ -2,12 +2,18 @@ import { expect } from "vitest";
 
 import { Conversation } from "@/models/Conversation";
 import { Message } from "@/models/Message";
+import { createChannel } from "@/test/channels-fixtures";
 
 import { defineGuards } from "./registry";
 
+/** Stored (encrypted) on the owner's WhatsApp channel; no GET may ever return it. */
+export const CHANNEL_TOKEN_PLAINTEXT = "EAAGuardTestSecretToken1234567890";
+
 export default defineGuards({
-  prefixes: ["conversations"],
+  prefixes: ["conversations", "channels"],
   async setup(sellerId) {
+    await createChannel(sellerId, { type: "whatsapp", provider: "meta", accessToken: CHANNEL_TOKEN_PLAINTEXT });
+    await createChannel(sellerId, { type: "instagram", provider: "meta", accessToken: `${CHANNEL_TOKEN_PLAINTEXT}-ig` });
     const conversation = await Conversation.create({ sellerId, channelType: "whatsapp", customerHandle: "+923001112233", lastInboundAt: new Date() });
     const message = await Message.create({
       sellerId,
@@ -18,6 +24,8 @@ export default defineGuards({
       status: "failed",
     });
     return {
+      // `channels/[type]` routes are scoped by the session, not by an id (see notIdRoutes); the GET is still leak-checked.
+      channels: { params: { type: "whatsapp" } },
       conversations: {
         params: { id: conversation._id.toString(), messageId: message._id.toString() },
         async verifyUnchanged() {
