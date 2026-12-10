@@ -454,6 +454,14 @@ describe("billing: a seeded month end to end", () => {
     const ok = await callRoute(cronMonthly, makeRequest("/api/cron/billing/monthly", { headers: { authorization: "Bearer cron-secret-test" } }));
     expect(ok.status).toBe(200);
     expect(ok.body.data).toHaveProperty("overdueMarked");
+
+    // ?month= catches up on a missed month; an open month or a bad value is refused.
+    const auth = { authorization: "Bearer cron-secret-test" };
+    const catchUp = await callRoute(cronMonthly, makeRequest("/api/cron/billing/monthly?month=2026-11", { headers: auth }));
+    expect(catchUp.status).toBe(200);
+    expect(catchUp.body.data.invoices).toMatchObject({ periodKey: "2026-11", issued: [] });
+    expect((await callRoute(cronMonthly, makeRequest("/api/cron/billing/monthly?month=2099-01", { headers: auth }))).status).toBe(400);
+    expect((await callRoute(cronMonthly, makeRequest("/api/cron/billing/monthly?month=nov", { headers: auth }))).status).toBe(400);
   });
 });
 

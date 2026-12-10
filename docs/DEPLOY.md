@@ -66,7 +66,7 @@ Keep admin accounts to the founders: admins can open any seller account (every s
 | `/api/cron/notifications/emails` | every 5 min | Sends queued notification emails | Phase 4A |
 | `/api/cron/payments/cod-overdue` | daily 04:00 (09:00 PKT) | Alerts sellers once per `cod_expected` entry still unpaid after the courier's payout cycle | Phase 4C |
 | `/api/cron/notifications/digest` | daily 03:00 (08:00 PKT) | Daily email digest for sellers who opted in | Phase 4A |
-| `/api/cron/billing/monthly` | daily 00:30 (05:30 PKT) | Plan changes, monthly charges, invoices on the 1st, overdue marking, invite expiry | Phase 4B |
+| `/api/cron/billing/monthly` | daily 00:30 (05:30 PKT) | Plan changes, monthly charges, invoices on the 1st, overdue marking, invite expiry. Missed the 1st? Call it with `?month=2026-11` to issue that finished month (already-billed sellers are skipped) | Phase 4B |
 
 Notes:
 
