@@ -119,6 +119,6 @@ export type ShippingListQuery = z.input<typeof shippingListQuerySchema>;
 export const reattemptSchema = z.object({ note: optionalText(300, "Note") });
 
 export const advanceMockSchema = z.object({
-  to: z.enum(["picked_up", "in_transit", "out_for_delivery", "delivered", "failed_attempt", "ready_for_return", "returned"]).optional(),
+  to: z.enum(["picked_up", "in_transit", "out_for_delivery", "delivered", "failed_attempt", "ready_for_return", "returning", "returned", "lost"]).optional(),
   billedWeightGrams: z.coerce.number().int().min(1).max(100_000).optional(),
 });

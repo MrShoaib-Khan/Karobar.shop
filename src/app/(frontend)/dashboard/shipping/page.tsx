@@ -1,7 +1,18 @@
-import { Truck } from "lucide-react";
+import { Suspense } from "react";
 
-import ComingSoon from "@/components/dashboard/ComingSoon";
+import ShippingPage from "@/components/shipping/ShippingPage";
+import { Card, SkeletonList } from "@/components/ui";
 
-export default function ShippingPage() {
-  return <ComingSoon title="Shipping" description="Book couriers and track parcels." icon={Truck} what="Compare courier rates, book pickups, print labels and track every parcel in one place." />;
+export default function Page() {
+  return (
+    <Suspense
+      fallback={
+        <Card>
+          <SkeletonList rows={6} />
+        </Card>
+      }
+    >
+      <ShippingPage />
+    </Suspense>
+  );
 }

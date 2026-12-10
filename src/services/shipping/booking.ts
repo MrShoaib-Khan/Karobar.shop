@@ -185,6 +185,7 @@ export async function bookShipment(sellerId: Oid, input: BookShipmentInput, acto
   const adapter = getCourierAdapter(courier);
   const destination = { ...order.shippingAddress, name: order.shippingAddress.name || order.customerSnapshot.name, phone: order.shippingAddress.phone || order.customerSnapshot.phone || undefined };
   const destCity = await resolveCity(destination.city);
+  if (destCity) destination.city = destCity.name; // "Pindi" → "Rawalpindi" for the courier and the label
 
   // Claim the order first (unique active shipment per order), then call the courier.
   let draft: IShipment;
