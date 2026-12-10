@@ -91,7 +91,8 @@ describe("anonymizeCustomer", () => {
 
     const res = await callRoute(anonymizeRoute, makeRequest(`/api/customers/${customer._id}/anonymize`, { cookie, body: { confirm: true } }), { id: customer._id.toString() });
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ orders: 1, shipments: 1, conversations: 1, messages: 3, payments: 1, returns: 1, refunds: 1, files: 1 });
+    // payments: 2 — the bank transfer above plus the cash-on-delivery payment recorded on delivery (src/services/payments/cod.ts).
+    expect(res.body.data).toMatchObject({ orders: 1, shipments: 1, conversations: 1, messages: 3, payments: 2, returns: 1, refunds: 1, files: 1 });
 
     const after = await dumpSeller(sellerId);
     for (const pii of [NAME, LINE1, LANDMARK, phone, phone.slice(1), "ayesha@example.com", "03001234567"]) expect(after).not.toContain(pii);
@@ -122,7 +123,7 @@ describe("anonymizeCustomer", () => {
     expect(conv.customerHandle).toBe(`deleted:${convo._id}`);
     expect(await getFile(fileId)).toBeNull();
 
-    expect(await Payment.findOne({ orderId: order.id }).lean()).toMatchObject({ amount: 1000, status: "verified", proof: { senderName: null, reference: "TRX-1" } });
+    expect(await Payment.findOne({ orderId: order.id, method: "bank_transfer" }).lean()).toMatchObject({ amount: 1000, status: "verified", proof: { senderName: null, reference: "TRX-1" } });
     expect(await Refund.findOne({ orderId: order.id }).lean()).toMatchObject({ amount: 500, destination: null });
     expect(await ReturnRequest.findOne({ orderId: order.id }).lean()).toMatchObject({ reason: "damaged", refundAccount: null });
 
