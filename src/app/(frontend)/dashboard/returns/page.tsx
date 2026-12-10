@@ -1,7 +1,18 @@
-import { RotateCcw } from "lucide-react";
+import { Suspense } from "react";
 
-import ComingSoon from "@/components/dashboard/ComingSoon";
+import ReturnsPage from "@/components/returns/ReturnsPage";
+import { Card, SkeletonList } from "@/components/ui";
 
-export default function ReturnsPage() {
-  return <ComingSoon title="Returns" description="Return requests and refunds." icon={RotateCcw} what="Review return requests with photos, approve or reject them and record refunds." />;
+export default function Returns() {
+  return (
+    <Suspense
+      fallback={
+        <Card>
+          <SkeletonList rows={6} />
+        </Card>
+      }
+    >
+      <ReturnsPage />
+    </Suspense>
+  );
 }
