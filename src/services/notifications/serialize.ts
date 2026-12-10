@@ -33,6 +33,8 @@ export function fallbackLink(type: string, data?: Record<string, unknown> | null
       return productId ? `/dashboard/products?edit=${productId}` : "/dashboard/products?lowStock=1";
     case "return_requested":
       return returnId ? `/dashboard/returns/${returnId}` : "/dashboard/returns";
+    case "refund_due":
+      return "/dashboard/returns?tab=refunds";
     case "payment_proof":
       return "/dashboard/payments?tab=proofs";
     case "cod_overdue":
