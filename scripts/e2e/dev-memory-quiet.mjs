@@ -24,6 +24,8 @@ const env = {
   ENABLE_DEV_LOGIN: "1",
   // Production refuses to send OTPs without a provider; the console one logs the code.
   SMS_PROVIDER: process.env.SMS_PROVIDER || "console",
+  // Same for email: print instead of failing with NOT_CONFIGURED.
+  EMAIL_PROVIDER: process.env.EMAIL_PROVIDER || "console",
   // Throw-away key for the in-memory data (production refuses to run without one).
   DATA_ENCRYPTION_KEY: process.env.DATA_ENCRYPTION_KEY || "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
 };
