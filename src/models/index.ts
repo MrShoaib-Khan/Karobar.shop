@@ -28,4 +28,5 @@ export * from "./Notification";
 export * from "./Otp";
 export * from "./Counter";
 export * from "./Invite";
+export * from "./Lead";
 export * from "./AdminAuditLog";

@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
 import AdminAuditLog, { type IAdminAuditLog } from "@/models/AdminAuditLog";
 import Invoice from "@/models/Invoice";
+import { Lead } from "@/models/Lead";
 import { Order } from "@/models/Order";
 import PricingPlan from "@/models/PricingPlan";
 import { ReturnRequest } from "@/models/ReturnRequest";
@@ -84,6 +85,7 @@ export async function getOverview(now = new Date()) {
     money: { outstanding, overdue },
     lastMonth: { periodKey: prevKey, label: periodLabel(prevKey), invoices: prevInvoices.length, billed: prevInvoices.reduce((a, i) => a + i.total, 0) },
     attention,
+    newLeads: await Lead.countDocuments({ status: "new" }),
     trend,
     recentActivity: await serializeAudit(logs),
   };

@@ -34,6 +34,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "seller.message": "Sent a message",
   "seller.note": "Added a note",
   "rate_card.update": "Updated a rate card",
+  "lead.update": "Updated a lead",
   other: "Other",
 };
 
@@ -41,7 +42,7 @@ export const ACTION_LABELS: Record<string, string> = {
 export const ACTION_GROUPS: Record<string, string[]> = {
   switch: ["impersonation.start", "impersonation.stop"],
   plan: ["plan.update", "plan.schedule", "plan.cancel_scheduled"],
-  invite: ["invite.create", "invite.resend", "invite.revoke", "invite.accept"],
+  invite: ["invite.create", "invite.resend", "invite.revoke", "invite.accept", "lead.update"],
   charge: ["charge.create", "charge.paid", "charge.waive", "charge.cancel", "charge.update"],
   invoice: ["invoice.create", "invoice.issue", "invoice.payment", "invoice.void", "billing.run"],
   account: ["seller.update", "seller.suspend", "seller.reactivate", "seller.onboarding_reset", "seller.delete", "seller.deactivate", "seller.message", "seller.note"],

@@ -1,14 +1,16 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, Mail, MessageSquare } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, CheckCircle2, Inbox, Mail, MessageSquare } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { fieldErr, FormAlert } from "@/components/settings/formBits";
 import { Button, ButtonLink, Card, CardBody, CardHeader, Checkbox, Field, PageHeader, TextInput, Textarea } from "@/components/ui";
-import { apiPost } from "@/lib/fetcher";
+import { apiGet, apiPost } from "@/lib/fetcher";
 import type { InviteResult } from "@/services/admin/invites";
+import type { LeadDTO } from "@/services/admin/leads";
 
 import { formatDate } from "./lib";
 import { EMPTY_PLAN, PlanTermsFields, PricePreview, planPayload, type PlanForm } from "./PlanTerms";
@@ -62,6 +64,10 @@ function Sent({ result, onAnother }: { result: InviteResult; onAnother: () => vo
 
 export default function InviteFormPage() {
   const qc = useQueryClient();
+  const leadId = useSearchParams().get("lead");
+  const leadQ = useQuery({ queryKey: ["admin", "lead", leadId], queryFn: () => apiGet<LeadDTO>(`/api/admin/leads/${leadId}`), enabled: Boolean(leadId && /^[0-9a-f]{24}$/i.test(leadId)) });
+  const lead = leadQ.data ?? null;
+  const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -70,6 +76,13 @@ export default function InviteFormPage() {
   const [plan, setPlan] = useState<PlanForm>(EMPTY_PLAN);
   const [sms, setSms] = useState(true);
   const [sendEmail, setSendEmail] = useState(true);
+  // Coming from Admin → Leads: fill in what the lead told us (once).
+  if (lead && prefilledFrom !== lead.id) {
+    setPrefilledFrom(lead.id);
+    setBusinessName((v) => v || lead.businessName || "");
+    setFullName((v) => v || lead.name);
+    setPhone((v) => v || lead.phone.replace(/^\+92/, "0"));
+  }
 
   const m = useMutation({
     mutationFn: () =>
@@ -83,6 +96,7 @@ export default function InviteFormPage() {
         agreedAt: plan.planType === "custom" ? plan.agreedAt || null : null,
         validUntil: plan.planType === "custom" ? plan.validUntil || null : null,
         send: { sms, email: sendEmail },
+        leadId: lead?.id ?? null,
       }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin"] }),
   });
@@ -117,6 +131,15 @@ export default function InviteFormPage() {
   return (
     <>
       <PageHeader backLink={back} title="Invite a business" description="They get a sign-up link with their plan already set. You can copy it or share it on WhatsApp too." />
+      {lead && (
+        <p className="mb-4 flex items-start gap-2 rounded-xl bg-sky-50 px-3 py-2.5 text-sm text-sky-900">
+          <Inbox size={16} className="mt-0.5 shrink-0" aria-hidden />
+          <span>
+            From the website enquiry by <b>{lead.name}</b>
+            {lead.city ? ` in ${lead.city}` : ""}. The lead moves to &ldquo;Contacted&rdquo;, and to &ldquo;Signed up&rdquo; when they join.
+          </span>
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();

@@ -37,6 +37,8 @@ export interface IInvite extends Timestamps {
   sentVia?: string[];
   lastSentAt?: Date | null;
   sendCount?: number;
+  /** The landing-page lead this invite was sent to (Admin → Leads). */
+  leadId?: Types.ObjectId | null;
 }
 
 export type InviteDoc = HydratedDocument<IInvite>;
@@ -62,6 +64,7 @@ const inviteSchema = new Schema<IInvite>(
     sentVia: { type: [String], default: [] },
     lastSentAt: { type: Date, default: null },
     sendCount: { type: Number, default: 0 },
+    leadId: { type: Schema.Types.ObjectId, ref: "Lead", default: null },
   },
   { timestamps: true, versionKey: false }
 );

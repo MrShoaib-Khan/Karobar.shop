@@ -6,14 +6,13 @@
  * and tells the founders: an in-app notification for every admin account, plus SMS / email when
  * `ADMIN_NOTIFY_PHONE` / `ADMIN_NOTIFY_EMAIL` are set (console provider in development).
  */
-import { Schema, type Types } from "mongoose";
 import { z } from "zod";
 
 import { connectDB } from "@/lib/db";
 import { formatPhone, normalizePhone } from "@/lib/phone";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { Notification } from "@/models/Notification";
-import { defineModel, type Timestamps } from "@/models/shared";
+import { Lead } from "@/models/Lead";
 import { User } from "@/models/User";
 
 import { notifyAdmins } from "./notify";
@@ -56,46 +55,7 @@ export const contactSchema = z.object({
 });
 export type ContactInput = z.input<typeof contactSchema>;
 
-// ---------------------------------------------------------------------------
-// Lead model (collection `leads`)
-// ---------------------------------------------------------------------------
-
-export const LEAD_STATUSES = ["new", "contacted", "won", "lost"] as const;
-
-export interface ILead extends Timestamps {
-  _id: Types.ObjectId;
-  name: string;
-  /** E.164 */
-  phone: string;
-  businessName?: string | null;
-  city?: string | null;
-  message?: string | null;
-  source: string;
-  status: (typeof LEAD_STATUSES)[number];
-  ip?: string | null;
-  userAgent?: string | null;
-  notifiedAt?: Date | null;
-}
-
-const leadSchema = new Schema<ILead>(
-  {
-    name: { type: String, required: true, trim: true, maxlength: 80 },
-    phone: { type: String, required: true, trim: true },
-    businessName: { type: String, trim: true, default: null },
-    city: { type: String, trim: true, default: null },
-    message: { type: String, trim: true, default: null, maxlength: 1000 },
-    source: { type: String, default: "landing" },
-    status: { type: String, enum: LEAD_STATUSES, default: "new" },
-    ip: { type: String, default: null },
-    userAgent: { type: String, default: null, maxlength: 300 },
-    notifiedAt: { type: Date, default: null },
-  },
-  { timestamps: true, versionKey: false, collection: "leads" }
-);
-leadSchema.index({ createdAt: -1 });
-leadSchema.index({ status: 1, createdAt: -1 });
-
-export const Lead = defineModel<ILead>("Lead", leadSchema);
+export { Lead, LEAD_STATUSES, type ILead, type LeadStatus } from "@/models/Lead";
 
 // ---------------------------------------------------------------------------
 
@@ -139,7 +99,7 @@ export async function submitContact(raw: unknown, meta: { ip?: string | null; us
         severity: "info",
         title: `New pricing enquiry — ${who}`.slice(0, 200),
         body: [summary, data.message].filter(Boolean).join("\n").slice(0, 2000),
-        link: null,
+        link: "/admin/leads",
         data: { leadId: lead._id.toString(), kind: "lead" },
         dedupeKey: `lead:${lead._id.toString()}`,
       }))

@@ -14,6 +14,7 @@ import { termsOf } from "@/services/billing/plans";
 import type { InviteCreateInput } from "@/validators/admin";
 
 import { deliver, whatsappLink, type Delivery } from "./messaging";
+import { linkLeadToInvite } from "./leads";
 
 const DAY = 86_400_000;
 
@@ -79,7 +80,9 @@ export async function createInvite(input: InviteCreateInput, adminId: Types.Obje
     plan: { ...terms, notes: input.plan.notes ?? undefined },
     planAgreedAt: input.agreedAt,
     planValidUntil: input.validUntil,
+    leadId: input.leadId ?? null,
   });
+  if (input.leadId) await linkLeadToInvite(input.leadId, doc._id, now);
   const link = inviteLink(base, token);
   const delivery = await sendInvite(doc.toObject() as IInvite, link, input.send);
   const fresh = await Invite.findById(doc._id).lean<IInvite>();

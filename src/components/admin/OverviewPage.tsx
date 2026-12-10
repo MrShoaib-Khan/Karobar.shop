@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, CalendarClock, ChevronRight, CircleDollarSign, Clock3, Gavel, ShoppingCart, Store, Trash2, UserPlus, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, ChevronRight, CircleDollarSign, Clock3, Gavel, Inbox, ShoppingCart, Store, Trash2, UserPlus, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { Button, ButtonLink, Card, CardBody, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton, SkeletonList, StatCard } from "@/components/ui";
@@ -52,6 +52,18 @@ export default function OverviewPage() {
         </Card>
       ) : (
         <div className="space-y-4">
+          {d && d.newLeads > 0 && (
+            <Link href="/admin/leads" className="flex min-h-12 items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 transition hover:bg-sky-100">
+              <Inbox size={18} className="shrink-0" aria-hidden />
+              <span className="flex-1">
+                <b>
+                  {d.newLeads} new {d.newLeads === 1 ? "enquiry" : "enquiries"}
+                </b>{" "}
+                from the website
+              </span>
+              <span className="font-bold">Open leads →</span>
+            </Link>
+          )}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
             <StatCard label="Sellers" icon={Store} loading={!d} value={d?.sellers.total ?? 0} hint={d && `${d.sellers.activeThisWeek} active this week · ${d.sellers.newThisMonth} new`} />
             <StatCard label="Orders this month" icon={ShoppingCart} tone="blue" loading={!d} value={d?.orders.thisMonth.toLocaleString("en-US") ?? 0} hint={d && `${formatRs(d.orders.gmv)} sales`} />

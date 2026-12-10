@@ -6,6 +6,7 @@ import { connectDB } from "@/lib/db";
 import AdminAuditLog from "@/models/AdminAuditLog";
 import Invite, { type IInvite } from "@/models/Invite";
 import PricingPlan from "@/models/PricingPlan";
+import { convertLeadForInvite } from "@/services/admin/leads";
 
 export const inviteInvalid = () =>
   new HttpError(404, "This invite link isn't valid. Please check the link or ask us for a new one.", { code: "INVITE_INVALID" });
@@ -57,6 +58,7 @@ export async function acceptInvite(
     { session: options.session, returnDocument: "after" }
   ).lean();
   if (!accepted) throw inviteUsed();
+  await convertLeadForInvite(invite, sellerId, options.session, now);
 
   const { planType, commissionPercent, monthlyFee, aiFeePerOrder, shippingMarkupPercent, freeOrdersPerMonth, notes } = invite.plan;
   await PricingPlan.create(

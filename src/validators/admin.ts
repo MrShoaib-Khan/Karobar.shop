@@ -1,6 +1,7 @@
 /** Admin console & billing (Phase 4B) — shared by the API and the forms. */
 import { z } from "zod";
 
+import { LEAD_STATUSES } from "@/constants/leads";
 import { PLAN_TYPES } from "@/constants/ledger";
 import { normalizePhone } from "@/lib/phone";
 import { BILLING_PAYMENT_METHODS } from "@/services/billing/labels";
@@ -80,6 +81,8 @@ export const inviteCreateSchema = z
     validUntil: dateField("end", "Valid until"),
     expiresInDays: z.number().int().min(1).max(60).default(14),
     send: z.object({ sms: z.boolean().default(true), email: z.boolean().default(true) }).default({ sms: true, email: true }),
+    /** Sent from Admin → Leads: the lead moves to "contacted" (and "converted" when they sign up). */
+    leadId: objectIdSchema.optional().nullable(),
   })
   .refine((v) => v.phone || v.email, { message: "Add a phone number or an email", path: ["phone"] });
 export type InviteCreateInput = z.output<typeof inviteCreateSchema>;
@@ -168,3 +171,15 @@ export const chargesQuerySchema = z.object({
 
 export const INVITE_FILTERS = ["pending", "accepted", "expired", "revoked", "all"] as const;
 export const invitesQuerySchema = z.object({ status: z.enum(INVITE_FILTERS).optional() });
+
+export const leadsQuerySchema = z.object({
+  status: z.enum(["all", ...LEAD_STATUSES]).optional(),
+});
+
+export const leadUpdateSchema = z
+  .object({
+    status: z.enum(LEAD_STATUSES).optional(),
+    note: z.string().trim().max(1000, "Note is too long (max 1000 characters)").optional().nullable(),
+  })
+  .refine((v) => v.status !== undefined || v.note !== undefined, { message: "Nothing to update" });
+export type LeadUpdateInput = z.output<typeof leadUpdateSchema>;

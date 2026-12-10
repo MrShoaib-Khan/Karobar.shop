@@ -2,6 +2,7 @@
 export * from "./activity";
 export * from "./deletion";
 export * from "./invites";
+export * from "./leads";
 export * from "./messaging";
 export * from "./overview";
 export * from "./sellers";

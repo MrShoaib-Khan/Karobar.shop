@@ -32,6 +32,7 @@ export const ADMIN_ACTIONS = [
   "seller.delete",
   "seller.message",
   "seller.note",
+  "lead.update",
   "other",
 ] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
