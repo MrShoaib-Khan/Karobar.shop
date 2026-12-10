@@ -198,6 +198,7 @@ shipmentSchema.index({ courier: 1, trackingNumber: 1 }, { unique: true, partialF
 shipmentSchema.index({ sellerId: 1, orderId: 1 });
 shipmentSchema.index({ orderId: 1 }, { unique: true, partialFilterExpression: { isActive: true } }); // one live booking per order
 shipmentSchema.index({ sellerId: 1, status: 1, createdAt: -1 });
+shipmentSchema.index({ sellerId: 1, createdAt: -1 }); // parcels booked per period (analytics)
 shipmentSchema.index({ status: 1, lastSyncedAt: 1 }); // tracking sync cron
 shipmentSchema.index({ "codRemittance.status": 1, "codRemittance.expectedAt": 1 }); // overdue COD cron
 

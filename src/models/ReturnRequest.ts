@@ -163,6 +163,7 @@ returnRequestSchema.index({ sellerId: 1, status: 1, createdAt: -1 });
 returnRequestSchema.index({ sellerId: 1, orderId: 1 });
 returnRequestSchema.index({ sellerId: 1, customerId: 1 });
 returnRequestSchema.index({ sellerId: 1, isDispute: 1, createdAt: -1 });
+returnRequestSchema.index({ sellerId: 1, createdAt: -1 }); // return rate per period (analytics)
 
 const ReturnRequest = defineModel<IReturnRequest>("ReturnRequest", returnRequestSchema);
 export { ReturnRequest };

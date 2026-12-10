@@ -70,6 +70,7 @@ conversationSchema.index({ sellerId: 1, channelType: 1, customerHandle: 1 }, { u
 conversationSchema.index({ sellerId: 1, lastMessageAt: -1 });
 conversationSchema.index({ sellerId: 1, handoff: 1, lastMessageAt: -1 });
 conversationSchema.index({ sellerId: 1, customerId: 1 });
+conversationSchema.index({ sellerId: 1, createdAt: -1 }); // chats started per period (analytics)
 
 const Conversation = defineModel<IConversation>("Conversation", conversationSchema);
 export { Conversation };

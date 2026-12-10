@@ -206,6 +206,7 @@ orderSchema.index({ sellerId: 1, channel: 1, createdAt: -1 });
 orderSchema.index({ sellerId: 1, customerId: 1, createdAt: -1 });
 orderSchema.index({ sellerId: 1, "items.productId": 1 });
 orderSchema.index({ status: 1, confirmBy: 1 }); // auto-cancel cron
+orderSchema.index({ sellerId: 1, deliveredAt: -1 }, { partialFilterExpression: { deliveredAt: { $type: "date" } } }); // delivered sales (analytics)
 orderSchema.index({ publicToken: 1 }, { unique: true });
 orderSchema.index({ trackingNumber: 1 }, { partialFilterExpression: { trackingNumber: { $type: "string" } } });
 
