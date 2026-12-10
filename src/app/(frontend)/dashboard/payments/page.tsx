@@ -1,7 +1,18 @@
-import { Wallet } from "lucide-react";
+import { Suspense } from "react";
 
-import ComingSoon from "@/components/dashboard/ComingSoon";
+import PaymentsPage from "@/components/payments/PaymentsPage";
+import { Card, SkeletonList } from "@/components/ui";
 
-export default function PaymentsPage() {
-  return <ComingSoon title="Payments" description="COD, JazzCash, EasyPaisa and bank transfers." icon={Wallet} what="See what you've been paid, check bank-transfer proofs and track COD money from couriers." />;
+export default function Payments() {
+  return (
+    <Suspense
+      fallback={
+        <Card>
+          <SkeletonList rows={6} />
+        </Card>
+      }
+    >
+      <PaymentsPage />
+    </Suspense>
+  );
 }
