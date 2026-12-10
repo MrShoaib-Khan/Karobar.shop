@@ -45,6 +45,7 @@ import {
 
 import { refreshCustomerStats, resolveCustomerForOrder } from "../customers";
 import { OutOfStockError, isOutOfStockError, releaseStock, reserveStock, runInTransaction, stockShortfallText } from "../inventory";
+import { assertCodAllowedForRisk } from "../risk";
 
 import { addressLine, displayPhone, formatRs, itemLabel } from "./format";
 import { buildOrderFilter } from "./filters";
@@ -261,6 +262,7 @@ export async function createOrder(sellerId: Oid, input: CreateOrderInput, actor:
     const lines = await buildLines(sellerId, data.items, session);
     const totals = computeTotals(lines, data.shippingFee, data.discount);
     assertCodLimit(data.paymentMethod, totals.total, settings.codLimit);
+    await assertCodAllowedForRisk(sellerId, customer, data.paymentMethod, totals.total, { session });
 
     try {
       await reserveStock(sellerId, lines, { session });

@@ -27,6 +27,7 @@ import {
 } from "@/validators/customers";
 
 import { toOrderSummary } from "../orders/serialize";
+import { recomputeRisk } from "../risk";
 
 import { customerSegment, segmentFilter } from "./segments";
 
@@ -216,6 +217,8 @@ export async function refreshCustomerStats(sellerId: Oid, customerId: Oid, optio
     },
     { session }
   );
+  // Every order change re-scores the customer's risk (Phase 3C).
+  await recomputeRisk(sellerId, customerId, { session });
 }
 
 // ---------------------------------------------------------------------------
