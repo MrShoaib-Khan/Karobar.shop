@@ -118,7 +118,7 @@ export function calculateBill(period: BillingPeriod, data: SellerMonthData): Bil
     const amount = pctOf(g.base, pct);
     if (amount <= 0) continue;
     commission += amount;
-    const free = freeCount > 0 && byRate.size === 1 ? `, first ${freeCount} free` : "";
+    const free = freeCount > 0 && byRate.size === 1 ? ` after the first ${freeCount} free` : "";
     lines.push({
       type: "commission",
       description: `Commission ${pct}% on ${rs(g.base)} delivered sales (${g.orders} ${g.orders === 1 ? "order" : "orders"}${free})`,

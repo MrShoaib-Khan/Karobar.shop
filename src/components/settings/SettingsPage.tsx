@@ -10,6 +10,7 @@ import AccountSection from "./AccountSection";
 import DangerSection from "./DangerSection";
 import HoursSection from "./HoursSection";
 import OrdersSection from "./OrdersSection";
+import PlanBillingSection from "./PlanBillingSection";
 import ProfileSection from "./ProfileSection";
 import { useSettings } from "./useSettings";
 
@@ -19,6 +20,7 @@ const TABS = [
   { value: "account", label: "Account" },
   { value: "orders", label: "Order settings" },
   { value: "notifications", label: "Notifications" },
+  { value: "billing", label: "Plan & billing" },
   { value: "danger", label: "Danger zone" },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
@@ -43,7 +45,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <PageHeader title="Settings" description="Your business profile, opening hours, account and notifications." />
+      <PageHeader title="Settings" description="Your business profile, opening hours, account, notifications and plan." />
       <Tabs<Tab> ariaLabel="Settings sections" items={TABS.map((t) => ({ value: t.value, label: t.label }))} value={tab} onChange={setTab} bleed={false} className="mb-4" />
       {isLoading ? (
         <Card className="p-5">
@@ -60,6 +62,7 @@ export default function SettingsPage() {
           {tab === "account" && <AccountSection settings={data} />}
           {tab === "orders" && <OrdersSection settings={data} />}
           {tab === "notifications" && <NotificationPrefsSection />}
+          {tab === "billing" && <PlanBillingSection />}
           {tab === "danger" && <DangerSection />}
         </div>
       )}
