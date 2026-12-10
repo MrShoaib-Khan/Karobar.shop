@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CheckCircle2, Circle, Copy, ExternalLink, ImagePlus, MapPin, MessageCircle, PackageX, RotateCcw, SearchX, ShieldCheck, Truck, X } from "lucide-react";
+import { Check, CheckCircle2, Circle, Copy, ExternalLink, ImagePlus, MapPin, MessageCircle, PackageX, RotateCcw, SearchX, ShieldCheck, Truck, Wallet, X } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -97,6 +97,8 @@ function TrackView({ data, token }: { data: TrackDTO; token: string }) {
         </CardBody>
       </Card>
 
+      {data.payment && <PayNowCard payment={data.payment} />}
+
       {data.courier && <CourierCard courier={data.courier} />}
 
       {data.requests.length > 0 && <RequestsCard data={data} token={token} />}
@@ -180,17 +182,19 @@ function Timeline({ steps }: { steps: TrackStepDTO[] }) {
 
 function CourierCard({ courier }: { courier: NonNullable<TrackDTO["courier"]> }) {
   const toast = useToast();
+  const [all, setAll] = useState(false);
+  const shown = all ? courier.events : courier.events.slice(0, 3);
   return (
     <Card>
-      <CardBody className="flex flex-wrap items-center gap-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-          <Truck size={20} aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-900">{courier.name}</p>
-          {courier.trackingNumber && <p className="font-mono text-sm text-slate-600">{courier.trackingNumber}</p>}
-        </div>
-        <div className="flex gap-2">
+      <CardBody className="space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <Truck size={20} aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-slate-900">{courier.name}</p>
+            {courier.trackingNumber && <p className="truncate font-mono text-sm text-slate-600">{courier.trackingNumber}</p>}
+          </div>
           {courier.trackingNumber && (
             <Button
               variant="secondary"
@@ -201,14 +205,57 @@ function CourierCard({ courier }: { courier: NonNullable<TrackDTO["courier"]> })
               <Copy size={16} />
             </Button>
           )}
-          {courier.website && (
-            <a href={courier.website} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-              Courier site <ExternalLink size={14} aria-hidden />
-            </a>
-          )}
         </div>
+
+        {shown.length > 0 && (
+          <ol className="relative space-y-3 border-t border-slate-100 pt-4 pl-5" aria-label="Courier updates">
+            <span className="absolute bottom-1 left-[5px] top-5 w-px bg-slate-200" aria-hidden />
+            {shown.map((e, i) => (
+              <li key={`${e.at}-${i}`} className="relative">
+                <span className={cn("absolute -left-5 top-1 h-[11px] w-[11px] rounded-full border-2 border-white ring-1", i === 0 ? "bg-emerald-600 ring-emerald-300" : "bg-slate-300 ring-slate-200")} aria-hidden />
+                <p className={cn("text-sm", i === 0 ? "font-semibold text-slate-900" : "text-slate-700")}>{e.text}</p>
+                <p className="text-xs text-slate-500">
+                  {formatDateTime(e.at)}
+                  {e.location ? ` · ${e.location}` : ""}
+                </p>
+              </li>
+            ))}
+          </ol>
+        )}
+        {courier.events.length > 3 && (
+          <button type="button" onClick={() => setAll((v) => !v)} className="-mt-2 min-h-11 text-sm font-semibold text-emerald-700">
+            {all ? "Show less" : `Show all ${courier.events.length} updates`}
+          </button>
+        )}
+
+        {courier.website && !courier.testMode && (
+          <a
+            href={courier.website}
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Track on the {courier.name} website <ExternalLink size={14} aria-hidden />
+          </a>
+        )}
+        {courier.trackingNumber && courier.website && !courier.testMode && <p className="-mt-2 text-center text-xs text-slate-500">Use tracking number {courier.trackingNumber} on their site.</p>}
       </CardBody>
     </Card>
+  );
+}
+
+function PayNowCard({ payment }: { payment: NonNullable<TrackDTO["payment"]> }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+      <Wallet size={20} className="shrink-0 text-amber-700" aria-hidden />
+      <p className="min-w-0 flex-1 text-sm text-amber-900">
+        <span className="font-semibold">{formatRs(payment.due)} to pay</span>
+        <span className="block text-xs">Pay online or send a screenshot of your transfer.</span>
+      </p>
+      <a href={payment.payUrl} className="inline-flex h-11 items-center justify-center rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700">
+        Pay now
+      </a>
+    </div>
   );
 }
 

@@ -239,7 +239,18 @@ export interface TrackDTO {
   items: TrackItemDTO[];
   total: number;
   paymentLabel: string;
-  courier: { name: string; trackingNumber: string | null; website: string | null } | null;
+  /** Money still due on a prepaid order, with the public pay page; null when nothing is due. */
+  payment: { due: number; payUrl: string } | null;
+  courier: {
+    name: string;
+    trackingNumber: string | null;
+    /** The courier's own site, where the customer can track with the number. */
+    website: string | null;
+    /** Courier updates in plain words, newest first. */
+    events: { at: string; text: string; location: string | null }[];
+    /** Booked with the test courier (no real courier on this server). */
+    testMode: boolean;
+  } | null;
   address: { area: string | null; city: string; line: string };
   customerFirstName: string;
   phoneMasked: string;

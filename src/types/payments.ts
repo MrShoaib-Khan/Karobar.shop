@@ -232,6 +232,8 @@ export interface PublicPayDTO {
   proofs: { amount: number; method: PaymentMethod; status: "checking" | "approved" | "rejected"; submittedAt: string; rejectionReason: string | null }[];
   /** Upload limit not reached and the order can still be paid. */
   canUpload: boolean;
+  /** The order's public tracking page (same token). */
+  trackUrl: string;
 }
 
 export interface CheckoutStartDTO {

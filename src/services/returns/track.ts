@@ -6,7 +6,7 @@
  */
 import { Types } from "mongoose";
 
-import { COURIER_INFO, courierName } from "@/constants/couriers";
+import { COURIER_INFO, courierName, type ShipmentStatus } from "@/constants/couriers";
 import { ORDER_STATUS_LABELS } from "@/constants/orders";
 import { PAYMENT_METHOD_LABELS } from "@/constants/payments";
 import { RETURN_REASON_LABELS, type ReturnReason } from "@/constants/returns";
@@ -18,6 +18,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { readImageUpload, saveFile } from "@/lib/storage";
 import { Order, type IOrder } from "@/models/Order";
 import { ReturnRequest, type IReturnRequest } from "@/models/ReturnRequest";
+import { Shipment, type IShipment } from "@/models/Shipment";
 import { User } from "@/models/User";
 import type { TrackDTO, TrackRequestDTO, TrackStepDTO } from "@/types/returns";
 import { escalateSchema, notReceivedSchema, publicReturnSchema, replySchema, type PublicReturnInput } from "@/validators/returns";
@@ -25,6 +26,7 @@ import { escalateSchema, notReceivedSchema, publicReturnSchema, replySchema, typ
 import { consumeOtp, issueOtp } from "../otp";
 import { runInTransaction } from "../inventory/transaction";
 import { formatDate, itemLabel } from "../orders/format";
+import { payPageState } from "../payments/public";
 import { recomputeRisk } from "../risk";
 
 import { audit, iso, itemsValue, orderPhone, toActorDoc } from "./common";
@@ -155,6 +157,28 @@ function steps(order: IOrder): TrackStepDTO[] {
   return list;
 }
 
+/** Courier updates in the customer's words — no courier codes, costs or internal notes. */
+const PUBLIC_EVENT_TEXT: Partial<Record<ShipmentStatus, string>> = {
+  booked: "Courier booked",
+  pickup_scheduled: "Waiting for the courier to pick it up",
+  picked_up: "Picked up by the courier",
+  in_transit: "On the way to your city",
+  out_for_delivery: "Out for delivery — the rider will call you",
+  delivered: "Delivered",
+  failed_attempt: "Delivery attempt didn't work out",
+  ready_for_return: "Not delivered — the seller will contact you",
+  returning: "Going back to the seller",
+  returned: "Back with the seller",
+  lost: "The courier is looking for your parcel",
+};
+
+export function publicTrackingEvents(s: Pick<IShipment, "trackingEvents"> | null | undefined): { at: string; text: string; location: string | null }[] {
+  return [...(s?.trackingEvents ?? [])]
+    .filter((e) => PUBLIC_EVENT_TEXT[e.status])
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+    .map((e) => ({ at: iso(e.at)!, text: PUBLIC_EVENT_TEXT[e.status]!, location: e.location ?? null }));
+}
+
 function shippingText(policy: EffectivePolicy): string {
   if (policy.returnShippingPaidBy === "seller") return "The seller pays the return delivery.";
   if (policy.returnShippingPaidBy === "customer") return "You pay the return delivery.";
@@ -254,11 +278,29 @@ export async function getTrackView(token: string, options: { sessionCookie?: str
   const contact = seller?.businessProfile?.contactPhone || seller?.phoneNumber || null;
   const waText = encodeURIComponent(`Assalam o Alaikum, I have a question about my order ${order.orderNumber}.`);
 
-  const courier = order.courier
-    ? { name: courierName(order.courier), trackingNumber: order.trackingNumber ?? null, website: COURIER_INFO[order.courier]?.website ?? null }
-    : order.trackingNumber
-      ? { name: "Courier", trackingNumber: order.trackingNumber, website: null }
+  // The parcel's real courier updates (current booking, else the last one that wasn't cancelled).
+  const shipment = await Shipment.findOne(
+    { orderId: order._id, sellerId: order.sellerId, ...(order.shipmentId ? { _id: order.shipmentId } : { status: { $ne: "cancelled" } }) },
+    { courier: 1, trackingNumber: 1, trackingEvents: 1, provider: 1 }
+  )
+    .sort({ createdAt: -1 })
+    .lean<IShipment>();
+  const courierCode = order.courier ?? shipment?.courier ?? null;
+  const trackingNumber = order.trackingNumber ?? shipment?.trackingNumber ?? null;
+  const courier = courierCode
+    ? {
+        name: courierName(courierCode),
+        trackingNumber,
+        website: COURIER_INFO[courierCode]?.website ?? null,
+        events: publicTrackingEvents(shipment),
+        testMode: shipment?.provider === "mock",
+      }
+    : trackingNumber
+      ? { name: "Courier", trackingNumber, website: null, events: publicTrackingEvents(shipment), testMode: false }
       : null;
+  // Money still due on a prepaid order → link to the pay page (same public token).
+  const due = Math.max(0, order.total - (order.amountPaid ?? 0));
+  const payment = order.paymentMethod !== "cod" && payPageState(order, options.now) === "payable" && due > 0 ? { due, payUrl: `/pay/${order.publicToken}` } : null;
 
   return {
     orderNumber: order.orderNumber,
@@ -286,6 +328,7 @@ export async function getTrackView(token: string, options: { sessionCookie?: str
     })),
     total: order.total,
     paymentLabel: order.paymentMethod === "cod" ? "Cash on delivery" : PAYMENT_METHOD_LABELS[order.paymentMethod],
+    payment,
     courier,
     address: { area: order.shippingAddress?.area ?? null, city: order.shippingAddress?.city ?? "", line: maskLine(order.shippingAddress?.line1 ?? "") },
     customerFirstName: (order.customerSnapshot?.name ?? "").trim().split(/\s+/)[0] ?? "",

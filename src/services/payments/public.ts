@@ -84,7 +84,8 @@ export async function getPayPage(token: string, now = new Date()): Promise<Publi
       placedAt: new Date(order.createdAt).toISOString(),
       customerFirstName: (order.customerSnapshot?.name ?? "").trim().split(/\s+/)[0] ?? "",
       items: (order.items ?? [])
-        .map((i) => ({ name: itemLabel(i), quantity: i.quantity - (i.cancelledQuantity ?? 0), lineTotal: i.unitPrice * (i.quantity - (i.cancelledQuantity ?? 0)), imageUrl: i.imageFileId ? fileUrl(i.imageFileId) : null }))
+        // `quantity` is already net of partial cancellations (cancelledQuantity is history only).
+        .map((i) => ({ name: itemLabel(i), quantity: i.quantity, lineTotal: i.unitPrice * i.quantity, imageUrl: i.imageFileId ? fileUrl(i.imageFileId) : null }))
         .filter((i) => i.quantity > 0),
       subtotal: order.subtotal,
       shippingFee: order.shippingFee ?? 0,
@@ -105,6 +106,7 @@ export async function getPayPage(token: string, now = new Date()): Promise<Publi
       rejectionReason: p.status === "rejected" ? p.rejectionReason ?? null : null,
     })),
     canUpload: state === "payable" && pending < MAX_PENDING_PROOFS,
+    trackUrl: `/track/${order.publicToken}`,
   };
 }
 

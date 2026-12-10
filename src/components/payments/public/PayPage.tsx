@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, Check, CheckCircle2, ChevronDown, Clock, Copy, CreditCard, ImagePlus, Landmark, Lock, MessageCircle, Smartphone, TimerOff, Truck, XCircle } from "lucide-react";
+import { Ban, Check, CheckCircle2, ChevronDown, Clock, Copy, CreditCard, ImagePlus, Landmark, Lock, MessageCircle, PackageSearch, Smartphone, TimerOff, Truck, XCircle } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
@@ -486,6 +486,9 @@ export default function PayPage() {
       </Card>
 
       <footer className="space-y-3 pt-2 text-center">
+        <a href={d.trackUrl} className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          <PackageSearch size={16} className="text-emerald-600" aria-hidden /> Track order {o.number}
+        </a>
         {shopWa && (
           <a href={shopWa} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
             <MessageCircle size={16} className="text-[#25D366]" aria-hidden /> Questions? WhatsApp {d.shop.name}
