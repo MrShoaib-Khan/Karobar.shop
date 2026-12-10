@@ -53,7 +53,7 @@ function Greeting({ today }: { today?: { orders: number; ordersValue: number } }
               Today so far: <strong className="font-semibold text-slate-900">{today.orders} order{today.orders === 1 ? "" : "s"}</strong> worth <strong className="font-semibold text-slate-900">{formatRs(today.ordersValue)}</strong>
             </>
           ) : (
-            "No orders yet today — your AI agent is on it."
+            "No orders yet today."
           )
         ) : (
           " "

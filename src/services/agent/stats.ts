@@ -11,6 +11,7 @@ import { Order } from "@/models/Order";
 
 import { periodRange } from "./periods";
 import { getAgentSettings } from "./settings";
+import Channel from "@/models/Channel";
 
 type Oid = Types.ObjectId | string;
 const oid = (id: Oid) => (typeof id === "string" ? new Types.ObjectId(id) : id);
@@ -39,7 +40,8 @@ export async function getAgentStats(sellerId: Oid, now = new Date()) {
   const week = periodRange("last_7_days", now).from;
   const agentMsg = { sellerId: seller, direction: "outbound", sender: "agent" } as const;
 
-  const [settings, messagesToday, messagesWeek, ordersToday, ordersWeek, needsReply, recentMessages, recentOrders, recentHandoffs] = await Promise.all([
+  const [liveChannels, settings, messagesToday, messagesWeek, ordersToday, ordersWeek, needsReply, recentMessages, recentOrders, recentHandoffs] = await Promise.all([
+    Channel.find({ sellerId: seller, status: "connected", agentEnabled: true }, { type: 1 }).lean(),
     getAgentSettings(seller),
     Message.countDocuments({ ...agentMsg, createdAt: { $gte: today } }),
     Message.countDocuments({ ...agentMsg, createdAt: { $gte: week } }),
@@ -90,6 +92,8 @@ export async function getAgentStats(sellerId: Oid, now = new Date()) {
 
   return {
     enabled: settings.enabled,
+    /** Channels where the agent is actually answering (connected, agent on). */
+    liveChannels: liveChannels.map((c) => c.type as ChannelType),
     agentName: settings.agentName,
     ai: getAiStatus(),
     today: { messagesHandled: messagesToday, ordersBooked: ordersToday.count, ordersValue: ordersToday.value },

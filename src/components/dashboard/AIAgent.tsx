@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import AssistantChat, { useAssistantChat } from "@/components/agent/AssistantChat";
 import { useAgentStats, useSaveAgentSettings, type AgentStats } from "@/components/agent/hooks";
 import { Skeleton, useToast } from "@/components/ui";
+import { CHANNEL_LABELS } from "@/constants/channels";
 import { cn } from "@/lib/cn";
 import { formatRs } from "@/services/orders/format";
 
@@ -84,6 +85,8 @@ export default function AIAgent() {
 
   const enabled = save.isPending && save.variables?.enabled !== undefined ? Boolean(save.variables.enabled) : (data?.enabled ?? true);
 
+  const live = data?.liveChannels ?? [];
+
   const toggle = () =>
     save.mutate(
       { enabled: !enabled },
@@ -129,18 +132,29 @@ export default function AIAgent() {
                   {enabled && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-200 opacity-75" />}
                   <span className={cn("relative inline-flex h-2.5 w-2.5 rounded-full", enabled ? "bg-white" : "bg-slate-300")} />
                 </span>
-                <span className="text-xs font-semibold text-emerald-50">{enabled ? "AGENT IS ACTIVE" : "AGENT IS PAUSED"}</span>
+                <span className="text-xs font-semibold text-emerald-50">{!enabled ? "AGENT IS PAUSED" : live.length ? "AGENT IS ACTIVE" : "NO CHANNEL YET"}</span>
               </div>
-              <h3 className="text-lg font-bold">{enabled ? "Your AI is working!" : "Your AI is paused"}</h3>
+              <h3 className="text-lg font-bold">{enabled ? (live.length ? "Your AI is working!" : "Your AI is ready") : "Your AI is paused"}</h3>
               <p className="mt-1 max-w-[240px] text-xs leading-5 text-emerald-50">
-                {enabled ? "Answering customers on WhatsApp and Instagram, day and night." : "New chats go straight to your inbox."}
+                {!enabled ? (
+                  "New chats go straight to your inbox."
+                ) : live.length ? (
+                  `Answering customers on ${live.map((c) => CHANNEL_LABELS[c]).join(" and ")}, day and night.`
+                ) : (
+                  <>
+                    Connect WhatsApp or Instagram so it can start answering customers.{" "}
+                    <Link href="/dashboard/channels" className="font-semibold text-white underline underline-offset-2">
+                      Connect
+                    </Link>
+                  </>
+                )}
               </p>
             </div>
             <div className="rounded-xl bg-white/15 p-3">
               <Sparkles size={26} aria-hidden />
             </div>
           </div>
-          {data && !data.ai.configured && <p className="mt-3 rounded-lg bg-white/15 px-2.5 py-1.5 text-[11px] leading-4 text-emerald-50">Demo mode — add an AI key for real replies.</p>}
+          {data && !data.ai.configured && <p className="mt-3 rounded-lg bg-white/15 px-2.5 py-1.5 text-[11px] leading-4 text-emerald-50">Demo replies for now — full AI replies come on soon.</p>}
           <div className="mt-4 flex items-center justify-between border-t border-white/20 pt-3">
             <span className="text-sm font-medium">AI Agent Control</span>
             <button
