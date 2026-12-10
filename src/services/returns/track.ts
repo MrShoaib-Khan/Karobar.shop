@@ -36,6 +36,8 @@ export const TRACK_SESSION_TTL_SECONDS = 30 * 60;
 /** "Delivered but not received" can be reported for at least this many days after delivery. */
 export const NOT_RECEIVED_DAYS = 14;
 export const MAX_RETURN_PHOTOS = 5;
+/** A customer can escalate an unanswered request after this long. */
+export const ESCALATE_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 
 /** Per IP page views; per order OTP sends and submissions. */
 export const TRACK_LIMITS = {
@@ -229,7 +231,8 @@ export function toTrackRequest(r: IReturnRequest): TrackRequestDTO {
     items: r.items.map((i) => ({ name: i.name, quantity: i.approvedQuantity ?? i.quantity })),
     message,
     needsReply,
-    canEscalate: ["requested", "rejected"].includes(r.status) && !r.escalation,
+    // Rejected, or no answer from the seller for 3 days → the customer can ask Karobar support.
+    canEscalate: !r.escalation && (r.status === "rejected" || (r.status === "requested" && Date.now() - new Date(r.createdAt).getTime() > ESCALATE_AFTER_MS)),
     escalated: Boolean(r.escalation),
     createdAt: iso(r.createdAt)!,
     updatedAt: iso(r.updatedAt)!,
