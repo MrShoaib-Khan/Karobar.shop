@@ -22,7 +22,7 @@ export const SHIPPING_ERROR_CODES = {
 } as const;
 
 export const SHIPMENT_LOCKED_MESSAGE = "This parcel is with the courier — no changes possible. Contact courier support for manual intervention (may fail).";
-export const RTO_WARNING_MESSAGE = "This order is in transit. Cancellation will result in RTO charges.";
+export const RTO_WARNING_MESSAGE = "This order is with the courier. Cancelling now sends the parcel back to you, and the courier charges for the return.";
 
 export function toActorDoc(actor: Actor): IActor {
   const raw = actor.id?.toString();

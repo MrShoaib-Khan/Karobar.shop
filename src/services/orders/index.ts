@@ -75,7 +75,7 @@ export const COURIER_BOOKED_MESSAGE = "A courier is booked for this order. Cance
 const PARCEL_FIELDS = ["items", "total", "paymentMethod", "address", "customer"] as const;
 
 export const ORDER_LOCKED_MESSAGE = "Order is in transit — no changes possible";
-export const RTO_WARNING_MESSAGE = "This order is in transit. Cancellation will result in RTO charges.";
+export const RTO_WARNING_MESSAGE = "This order is with the courier. Cancelling now sends the parcel back to you, and the courier charges for the return.";
 
 type Oid = Types.ObjectId | string;
 const oid = (id: Oid) => (typeof id === "string" ? new Types.ObjectId(id) : id);
@@ -432,7 +432,7 @@ export interface CancelOptions extends ServiceOptions {
 
 /**
  * Before pickup: cancels and restocks. After pickup: refuses with 409 RTO_WARNING
- * ("This order is in transit. Cancellation will result in RTO charges.") unless
+ * ("This order is with the courier. Cancelling now sends the parcel back to you, and the courier charges for the return.") unless
  * `acceptRto: true`, which moves the order to `return_initiated`.
  */
 export async function cancelOrder(sellerId: Oid, orderId: string, actor: Actor, options: CancelOptions = {}): Promise<OrderDTO> {

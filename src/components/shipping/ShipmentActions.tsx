@@ -9,7 +9,7 @@ import { isApiError } from "@/lib/fetcher";
 import { useAcceptReturn, useAdvance, useCancelShipment, useReattempt } from "./hooks";
 import type { ShipmentDTO } from "./types";
 
-const RTO_TEXT = "This order is in transit. Cancellation will result in RTO charges.";
+const RTO_TEXT = "This order is with the courier. Cancelling now sends the parcel back to you, and the courier charges for the return.";
 
 /** Re-attempt / Accept return after a failed delivery. */
 export function FailedDeliveryActions({ shipment, compact }: { shipment: ShipmentDTO; compact?: boolean }) {
@@ -131,7 +131,7 @@ export function ShipmentActions({ shipment, showDevAdvance = process.env.NODE_EN
           )
         }
       />
-      <ConfirmDialog open={rto} title="Parcel is with the courier" description={`${RTO_TEXT} Wait for the delivery attempt, or the customer can refuse it.`} confirmLabel="OK" onConfirm={() => setRto(false)} onCancel={() => setRto(false)} />
+      <ConfirmDialog open={rto} title="Parcel is with the courier" description={`${RTO_TEXT} Wait for the delivery attempt — if it fails you can take the parcel back.`} confirmLabel="OK" onConfirm={() => setRto(false)} onCancel={() => setRto(false)} />
     </>
   );
 }

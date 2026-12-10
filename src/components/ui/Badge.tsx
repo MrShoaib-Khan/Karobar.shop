@@ -56,8 +56,8 @@ export const STATUS_STYLES: Record<string, { tone: BadgeTone; label: string }> =
   in_transit: { tone: "teal", label: "In transit" },
   out_for_delivery: { tone: "violet", label: "Out for delivery" },
   failed_attempt: { tone: "orange", label: "Delivery failed" },
-  ready_for_return: { tone: "orange", label: "Ready for return" },
-  returning: { tone: "orange", label: "Returning" },
+  ready_for_return: { tone: "orange", label: "Not delivered" },
+  returning: { tone: "orange", label: "Coming back" },
   lost: { tone: "red", label: "Lost" },
   // returns / refunds
   requested: { tone: "amber", label: "Requested" },

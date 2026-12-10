@@ -99,7 +99,7 @@ describe("orders API", () => {
 
     const rto = await callRoute(orderCancel.POST, makeRequest(`/api/orders/${order.id}/cancel`, { cookie, body: {} }), params);
     expect(rto.status).toBe(409);
-    expect(rto.body).toMatchObject({ code: "RTO_WARNING", message: "This order is in transit. Cancellation will result in RTO charges." });
+    expect(rto.body).toMatchObject({ code: "RTO_WARNING", message: "This order is with the courier. Cancelling now sends the parcel back to you, and the courier charges for the return." });
     const accepted = await callRoute(orderCancel.POST, makeRequest(`/api/orders/${order.id}/cancel`, { cookie, body: { acceptRto: true, reason: "Refused" } }), params);
     expect(accepted.body.data.status).toBe("return_initiated");
 

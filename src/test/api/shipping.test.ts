@@ -90,7 +90,7 @@ describe("seller APIs", () => {
     expect(adv.status).toBe(200);
     const cancel = await callRoute(cancelRoute, makeRequest(`/api/shipments/${s.id}/cancel`, { cookie, body: {} }), { id: s.id });
     expect(cancel.status).toBe(409);
-    expect(cancel.body).toMatchObject({ code: "RTO_WARNING", message: "This order is in transit. Cancellation will result in RTO charges." });
+    expect(cancel.body).toMatchObject({ code: "RTO_WARNING", message: "This order is with the courier. Cancelling now sends the parcel back to you, and the courier charges for the return." });
     const edit = await callRoute(patchShipment, makeRequest(`/api/shipments/${s.id}`, { method: "PATCH", cookie, body: { codAmount: 10 } }), { id: s.id });
     expect(edit.body.code).toBe("SHIPMENT_LOCKED");
   });
