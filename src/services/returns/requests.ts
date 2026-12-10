@@ -425,13 +425,17 @@ export async function receiveReturn(sellerId: Oid, id: string, input: { action: 
       .map((it) => ({ orderItemId: it.orderItemId, productId: it.productId, name: it.name, quantity: it.approvedQuantity ?? it.quantity }))
       .filter((it) => it.quantity > 0);
 
-    // Returned quantities can't exceed what was delivered.
+    // Returned quantities can't exceed what was delivered. Each unit is restocked exactly once:
+    // only units the order still holds go back on the shelf — none when the order already gave
+    // its stock back (e.g. the seller pressed "Parcel received back" on the order first).
+    const restock: { productId: IOrder["items"][number]["productId"]; quantity: number }[] = [];
     const items = order.items.map((line) => {
       const qty = back.filter((b) => b.orderItemId.equals(line._id)).reduce((s, b) => s + b.quantity, 0);
       const returnedQuantity = Math.min(line.quantity, (line.returnedQuantity ?? 0) + qty);
+      if (order.stockReserved) restock.push({ productId: line.productId, quantity: returnedQuantity - (line.returnedQuantity ?? 0) });
       return { ...line, returnedQuantity };
     });
-    if (data.action === "restock") await releaseStock(sellerId, back, { session });
+    if (data.action === "restock") await releaseStock(sellerId, restock, { session });
 
     const allBack = items.every((l) => l.returnedQuantity >= l.quantity);
     const label = data.action === "restock" ? "Item received — back in stock" : "Item received — written off (damaged)";

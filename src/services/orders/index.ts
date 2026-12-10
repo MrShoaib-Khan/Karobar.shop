@@ -232,7 +232,12 @@ function assertCodLimit(paymentMethod: PaymentMethod, total: number, codLimit: n
   }
 }
 
-const itemsSummary = (items: { name: string; quantity: number; variantSelection?: { option: string }[] }[]) =>
+/** Units of each line the order still holds: ordered minus already returned (restocked or written off). */
+export function unitsStillHeld(items: Pick<IOrderItem, "productId" | "quantity" | "returnedQuantity">[]) {
+  return items.map((i) => ({ productId: i.productId, quantity: Math.max(0, i.quantity - (i.returnedQuantity ?? 0)) }));
+}
+
+const itemsSummary = (items:{ name: string; quantity: number; variantSelection?: { option: string }[] }[]) =>
   items.map((i) => `${i.quantity}× ${itemLabel(i)}`).join(", ");
 
 // ---------------------------------------------------------------------------
@@ -366,9 +371,12 @@ async function applyTransition(
   if (to === "shipped" && !order.pickedUpAt) set.pickedUpAt = now;
   if (to === "cancelled") set.cancelReason = options.reason ?? null;
 
-  // Stock goes back on the shelf when an order is cancelled or the parcel is back.
+  // Stock goes back on the shelf when an order is cancelled or the parcel is back — every unit
+  // exactly once: units a customer already sent back (Returns' "Item received", counted in
+  // `returnedQuantity`, restocked or written off there) are skipped, and `stockReserved: false`
+  // means the order holds no stock any more (nothing to release).
   if ((to === "cancelled" || to === "returned") && order.stockReserved) {
-    await releaseStock(sellerId, order.items, { session });
+    await releaseStock(sellerId, unitsStillHeld(order.items), { session });
     set.stockReserved = false;
   }
 
