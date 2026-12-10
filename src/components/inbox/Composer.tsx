@@ -10,7 +10,7 @@ import type { ConversationDetailDTO } from "@/lib/channels/dto";
 import { useReply } from "./hooks";
 
 /** Templates must be approved in the seller's WhatsApp Manager; only Meta's sample is listed until template sync exists. */
-const TEMPLATES = [{ value: "hello_world", label: "hello_world (Meta sample)", language: "en_US" }];
+const TEMPLATES = [{ value: "hello_world", label: "Hello (WhatsApp’s standard greeting)", language: "en_US" }];
 
 export default function Composer({ detail, onSent }: { detail: ConversationDetailDTO; onSent: () => void }) {
   const toast = useToast();
