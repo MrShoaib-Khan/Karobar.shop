@@ -82,7 +82,7 @@ const columns: Column<OrderSummaryDTO>[] = [
     key: "payment",
     header: "Payment",
     cell: (o) => (
-      <span className="inline-flex items-center gap-1.5">
+      <span className="inline-flex flex-wrap items-center gap-x-1.5">
         <span className="text-slate-700">{PAYMENT_SHORT[o.paymentMethod]}</span>
         <span className={cn("items-center gap-1.5", o.paymentStatus === "unpaid" ? "hidden md:inline-flex" : "inline-flex")}>
           <span className="text-slate-300">·</span>
