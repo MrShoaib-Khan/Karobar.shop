@@ -22,7 +22,7 @@ EasyPaisa and bank payments — plus a tracking page for customers and a founder
 | Shipping | City zones, rate cards for TCS / Leopards / M&P / PostEx, cheapest-courier pick with COD fee, fuel and remote surcharges, booking + labels + tracking (PostEx and Leopards clients, mock for the rest), courier status sync |
 | Payments | COD, JazzCash, EasyPaisa, bank transfer (screenshot proofs), Stripe; public pay page; ledger, COD remittance reconciliation, overdue COD alerts |
 | Returns | Return policy, public tracking page with OTP-verified return / "not received" requests, seller review, refunds, exchanges, courier claims, disputes |
-| Insights & admin | Dashboard stats, reports and notifications (Phase 4A); founder admin with account switcher, invites, plans, billing and activity log (Phase 4B) |
+| Insights & admin | Dashboard home, reports and a notifications bell (with email); founder admin with account switcher, website leads, invites, custom plans, charges, monthly invoices, finance and an activity log |
 | Public site | Mobile-first landing page, custom pricing (beta free) with a contact form, privacy policy and terms (drafts), sitemap, robots, manifest, Open Graph image |
 
 Every external service (Meta, AI, couriers, gateways, SMS, email) sits behind an adapter with a
@@ -79,7 +79,7 @@ real provider on instead of its mock.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint (0 errors required) |
 | `node scripts/screenshot.mjs <url> <out.png> [w] [h] [--as email] [--impersonate email]` | Headless-Chrome screenshot, optionally signed in |
-| `scripts/e2e/` | End-to-end helpers against a server on an in-memory DB: `restart-dev.sh` (`NEXT_MODE=start` serves the last build), `seed-demo-data.mjs`, `api-journey.mjs`, `ui-tour.mjs` / `ui-flows.mjs`, `phase2-journey.mjs` / `phase2-ui.mjs` (start the server with `CRON_SECRET=e2e-cron-secret`) |
+| `scripts/e2e/` | End-to-end helpers against a server on an in-memory DB: `restart-dev.sh` (`NEXT_MODE=start` serves the last build), seeds (`seed-demo-data`, `seed-analytics-demo`, `seed-shipping-demo`, `seed-admin-demo`), **`release-journey.mjs`** (the whole product on a production build — see its header), `release-ui.mjs` (every screen at 390/360/1440), and the per-phase `api-journey` / `phase2-journey` / `phase3-journey` and `*-ui` scripts (start the server with `CRON_SECRET=e2e-cron-secret`) |
 
 ### Troubleshooting: the page reloads by itself, over and over
 

@@ -44,8 +44,11 @@ Must **not** be set in production: `ENABLE_DEV_LOGIN`, `ENABLE_MOCK_COURIER_ACTI
 
 The founder admin console (`/admin`) needs a user with `role: "admin"`.
 
-- **Phase 4B adds `scripts/create-admin.mjs`**: `MONGODB_URI="mongodb+srv://…" node scripts/create-admin.mjs` (see the script's header for its arguments — name, email, phone, password).
-- Until that script is merged: sign up normally at `/auth/register`, then in Atlas → Browse Collections → `users`, set `role` to `"admin"` on your user (and `isActive: true`). Log out and back in.
+```bash
+MONGODB_URI="mongodb+srv://…" node scripts/create-admin.mjs --email founder@karobar.shop --password 'S3cure-pass' --name "Founder" [--phone 03001234567]
+```
+
+Run it again with the same email to reset that admin's password. It never turns a seller account into an admin. Then sign in at `/auth/login` and open `/admin`.
 
 Keep admin accounts to the founders: admins can open any seller account (every switch-in is logged).
 
@@ -70,7 +73,7 @@ Keep admin accounts to the founders: admins can open any seller account (every s
 
 Notes:
 
-- The Phase 4A and 4B routes live on those branches; they are in `vercel.json` already so the schedule is complete once everything is merged. `src/test/platform/vercel-crons.test.ts` fails if a cron route exists without a schedule.
+- `src/test/platform/vercel-crons.test.ts` fails if a cron route exists without a schedule.
 - **Vercel Hobby** runs crons at most once a day. The 5/15/30-minute jobs need **Pro**; on Hobby, call them from an external scheduler (e.g. cron-job.org or a GitHub Action) with the same `Authorization` header.
 - Run one by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://karobar.shop/api/cron/orders/sla` → `{ success: true, data: { checked, cancelled, … } }`.
 

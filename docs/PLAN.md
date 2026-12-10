@@ -95,6 +95,43 @@ Contract between 2A and 2B: `processInboundMessage({ sellerId, channelType, conv
 | No courier serves the area | Rate comparison shows "no courier available"; seller can ship manually (self-delivery) |
 | Weight discrepancy | Shipment stores declared vs courier-billed weight; the difference goes to the ledger |
 | PII / data deletion | Customer phone and address encrypted at rest (`DATA_ENCRYPTION_KEY`); a deletion request anonymises the customer |
+| Lost parcel after the claim is decided | The parcel leaves Shipping → Problems once its claim is reimbursed or rejected and is listed under **Done** with the outcome |
+| AI handoff keywords | Whole words of the message text only — never the customer's own name (profile name or the order form's "Naam:" line) |
+| Who gets told about a handoff / broken channel | The seller, in the bell (email optional, "Chats needing you" / "Channels & system"): once per handoff the AI or the pipeline makes (not when the seller took over), and once a day per channel when a rejected token puts it in Error |
+| Billing day missed | The monthly cron issues last month's invoices on the 1st; `?month=YYYY-MM` catches up on a finished month later (already-billed sellers are skipped). Sellers get a bell notification when an invoice is issued and when it goes overdue |
+| Platform fee on the invoice | Commission (after refunds, after the month's free orders) + monthly fee (pro-rated in the first month) + AI fee per AI-booked order + manual charges. The shipping markup is inside the parcel price the seller already paid, so it is revenue but never an invoice line |
+| Website enquiries | Stored as leads; the founders work them in Admin → Leads (New → Contacted → Signed up / Not interested). "Invite" pre-fills the invite; signing up from that invite marks the lead converted |
+| Email | One sender (`src/lib/email`, Resend). `EMAIL_PROVIDER` empty = Resend when `RESEND_API_KEY` is set, else printed outside production; production without a key sends nothing (invites can still be shared by link / WhatsApp) |
 
 ## 5. Out of scope for V1
 Blueprint §10 (V2+): Facebook Marketplace, multi-seller marketplace, mobile app, AI product descriptions, discount codes (the sidebar "Marketing" section shows "Coming soon"), forecasting, international shipping.
+
+## 6. Status (V1 release check, 10 Dec 2026)
+
+All phases are built and merged on `main`. `npm test` (650+ tests), `tsc`, `eslint` and `MONGODB_URI= npm run build` pass; `scripts/e2e/release-journey.mjs` walks the whole product over HTTP on a production build (admin → invite → sign-up → products → AI order over a signed WhatsApp webhook → courier → COD → return → refund → reports → billing → admin switch-in → invoice paid), alongside the per-phase journeys.
+
+| Phase | Built |
+|---|---|
+| 0 Foundation | Lazy DB, JWT sessions + proxy, API helpers, GridFS storage, Mongo rate limits, audit log, all models, test harness on an in-memory replica set, UI kit (`docs/UI.md`) |
+| 1 Core | Phone OTP + password sign-up/login, onboarding wizard, business settings; products (variants, 5 photos, stock alerts, CSV import/export); orders (status machine, atomic stock, audit, edit lock, COD limit), customers |
+| 2 Channels & AI | WhatsApp Cloud API + Instagram adapters (signed webhooks, 24-hour rule, retries, IG rate limit), inbox with handoff, AI agent (OpenAI or Gemini; tools for products/orders/status; price guard; Urdu / English / Roman Urdu; hours; spam limits), playground and store assistant |
+| 3 Money & logistics | Zones and rate cards, cheapest-COD courier pick, booking/labels/pickup/tracking sync, PostEx + Leopards clients; payments (COD, bank screenshots, JazzCash, Stripe), `/pay`, ledger and COD remittance; returns, refunds, exchanges, claims, risk scoring, `/track` |
+| 4 Business | Dashboard home + Reports + notifications bell/emails/digest; founder admin (switcher, invites, leads, plans, charges, billing engine, invoices, finance, activity); landing page, legal drafts, crons, security headers, PII encryption, deletion |
+
+**Mocked until keys/accounts exist** (each switches on by env var, see `.env.example`):
+
+| Service | Without keys | Needs |
+|---|---|---|
+| WhatsApp / Instagram | Demo mode (simulator on dev servers) | Meta business app, app review, `META_APP_SECRET`, verify token; each seller connects their own number |
+| AI | Scripted demo brain (searches products, books from an order form) | `GEMINI_API_KEY` or `OPENAI_API_KEY` |
+| Couriers | Test courier (rates are real rate cards) | PostEx / Leopards merchant API keys; TCS, M&P have no public API docs → `NOT_CONFIGURED` |
+| Payments | COD + bank-transfer screenshots work; mock gateway on dev only | JazzCash merchant credentials, Stripe keys; EasyPaisa API isn't public → screenshots |
+| SMS | Console (codes in the server log) | An SMS gateway behind `SMS_HTTP_URL` — **needed for phone sign-up in production** |
+| Email | Console outside production; nothing in production | `RESEND_API_KEY` + a verified `EMAIL_FROM` domain |
+
+**Known gaps / founder decisions before launch:**
+- Legal review of `/privacy` and `/terms` (drafts), and the Atlas region written into `/privacy`.
+- Real prices per seller (plans are custom; the landing page says "talk to us").
+- Vercel plan: the 5/15/30-minute crons need Pro (or an external scheduler).
+- Refunds to JazzCash/EasyPaisa are manual (seller marks them done) until wallet APIs are available.
+- `next dev` reload loop seen during the build was a stale Turbopack dev cache — `npm run dev:clean` fixes it (README → Troubleshooting).
