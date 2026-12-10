@@ -368,7 +368,8 @@ export async function advanceMockShipment(sellerId: Oid, shipmentId: string, opt
   const to = options.to ?? nextSimulatedStatus(s);
   if (!to) throw new HttpError(409, "Choose re-attempt or accept return first", { code: SHIPPING_ERROR_CODES.INVALID_ACTION });
   const last = Math.max(0, ...(s.trackingEvents ?? []).map((e) => new Date(e.at).getTime()));
-  const at = new Date(Math.max((options.now ?? new Date()).getTime(), last + 1000));
+  // Strictly after the last event, but never in the future (reports count up to "now").
+  const at = new Date(Math.max((options.now ?? new Date()).getTime(), last + 1));
   const event: CourierEvent = {
     trackingNumber: s.trackingNumber,
     status: to,
